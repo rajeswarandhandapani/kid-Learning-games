@@ -196,6 +196,9 @@ function snapshotToQuestion(snapshot: Record<string, unknown>, reviewId: string)
 
               <p id="quiz-info">{{ displayedInfoText() }}</p>
               <p class="text-muted mb-1"><small>{{ config().instructions }}</small></p>
+              @if (voiceNoteText()) {
+                <p id="voice-note" class="tg-voice-note">{{ voiceNoteText() }}</p>
+              }
 
               @if (bestTimeText()) {
                 <p id="best-time-note" class="fw-bold" style="color: var(--klg-purple);" [hidden]="playMode() === 'practice'">
@@ -251,6 +254,9 @@ function snapshotToQuestion(snapshot: Record<string, unknown>, reviewId: string)
             @if (activeVisual()) {
               <div #visualBox class="quiz-visual" [klgDomNode]="activeVisual()"></div>
             }
+            @if (wordRevealText()) {
+              <p id="word-reveal" class="tg-word-reveal tamil-glyph" aria-live="polite">{{ wordRevealText() }}</p>
+            }
             <p
               #questionTextEl
               id="question-text"
@@ -262,7 +268,7 @@ function snapshotToQuestion(snapshot: Record<string, unknown>, reviewId: string)
               [attr.aria-label]="currentQuestion()?.promptTappable ? 'Listen again: ' + currentQuestion()!.prompt : null"
               (click)="onPromptTap()"
               (keydown)="onPromptKeydown($event)"
-            >{{ currentQuestion()?.prompt || '' }}</p>
+            >{{ displayedPrompt() }}</p>
 
             <button
               type="button"
@@ -286,7 +292,7 @@ function snapshotToQuestion(snapshot: Record<string, unknown>, reviewId: string)
           <div
             #choicesContainer
             id="choices-container"
-            class="row justify-content-center g-2"
+            [class]="'row justify-content-center g-2 ' + choicesExtraClass()"
             [class.quiz-choices-big]="config().bigChoices !== false"
           >
             @for (choice of renderedChoices(); track choice.key) {
@@ -575,6 +581,30 @@ export class QuizEngineComponent {
     () => this.currentQuestion()?.questionClass || this.config().questionClass || ''
   );
 
+  protected readonly choicesExtraClass = computed(
+    () => this.currentQuestion()?.choicesClass ?? this.config().choicesClass ?? ''
+  );
+
+  protected readonly displayedPrompt = computed(() => {
+    const q = this.currentQuestion();
+    if (!q) return '';
+    return this.locked() && q.answeredPrompt ? q.answeredPrompt : q.prompt;
+  });
+
+  protected readonly wordRevealText = computed(() => {
+    const q = this.currentQuestion();
+    if (!q) return '';
+    return this.locked() ? (q.revealAfter ?? q.revealBefore ?? '') : (q.revealBefore ?? '');
+  });
+
+  protected readonly voiceNoteText = computed(() => {
+    if (!this.config().voiceNote) return '';
+    const tts = this.tamilAudio?.tamilVoice();
+    return tts
+      ? '🎙️ Real Tamil voice recordings, plus this device’s Tamil voice for anything not recorded.'
+      : '🎙️ Real Tamil voice recordings. A few rare letters are taught by blending their sounds (க் + இ → கி).';
+  });
+
   protected readonly renderedChoices = computed(() => {
     const q = this.currentQuestion();
     const fmt = this.config().formatAnswer || ((v: string | number) => String(v));
@@ -672,8 +702,30 @@ export class QuizEngineComponent {
     this.destroyRef.onDestroy(() => {
       this.clearTimers();
       this.sounds.cancelSpeech();
+      this.tamilAudio?.stop();
       document.removeEventListener('visibilitychange', onVis);
     });
+  }
+
+  private get tamilAudio():
+    | { say(t: string): unknown; sequence(list: readonly string[], gap?: number): unknown; stop(): void; tamilVoice(): unknown }
+    | undefined {
+    return (window as unknown as {
+      KlgTamilAudio?: {
+        say(t: string): unknown;
+        sequence(list: readonly string[], gap?: number): unknown;
+        stop(): void;
+        tamilVoice(): unknown;
+      };
+    }).KlgTamilAudio;
+  }
+
+  private playTamilAudio(payload: string | readonly string[] | undefined, gap?: number): void {
+    if (!payload) return;
+    const ta = this.tamilAudio;
+    if (!ta) return;
+    if (Array.isArray(payload)) ta.sequence(payload, gap ?? 350);
+    else ta.say(String(payload));
   }
 
   private clearTimers(): void {
@@ -690,6 +742,7 @@ export class QuizEngineComponent {
   private resetToStart(): void {
     this.clearTimers();
     this.sounds.cancelSpeech();
+    this.tamilAudio?.stop();
     this.phase.set('start');
     this.playMode.set('practice');
     this.locked.set(false);
@@ -764,6 +817,7 @@ export class QuizEngineComponent {
   protected exitToStart(): void {
     this.clearTimers();
     this.sounds.cancelSpeech();
+    this.tamilAudio?.stop();
     this.sounds.click();
     this.locked.set(true);
     this.phase.set('start');
@@ -772,6 +826,7 @@ export class QuizEngineComponent {
 
   private advanceQuestion(): void {
     this.clearTimers();
+    this.tamilAudio?.stop();
     if (this.questionNumber() >= this.totalQuestions()) {
       this.finishRound();
       return;
@@ -801,8 +856,12 @@ export class QuizEngineComponent {
     if (window.scrollY > 0) window.scrollTo(0, 0);
     setTimeout(() => {
       this.questionTextEl()?.nativeElement.focus({ preventScroll: true });
-      const speech = this.questionSpeech();
-      if (speech) this.sounds.speak(speech, q.speechRate ?? 0.88);
+      if (q.tamilAudio && q.tamilAudioAuto !== false) {
+        this.playTamilAudio(q.tamilAudio, q.tamilAudioGap);
+      } else {
+        const speech = this.questionSpeech();
+        if (speech) this.sounds.speak(speech, q.speechRate ?? 0.88);
+      }
     }, 0);
   }
 
@@ -837,13 +896,19 @@ export class QuizEngineComponent {
   }
 
   protected onPromptTap(): void {
-    if (this.currentQuestion()?.promptTappable) this.speakCurrentQuestion();
+    const q = this.currentQuestion();
+    if (!q?.promptTappable) return;
+    if (q.tamilAudio) {
+      this.playTamilAudio(q.tamilAudio, q.tamilAudioGap);
+      return;
+    }
+    this.speakCurrentQuestion();
   }
 
   protected onPromptKeydown(event: KeyboardEvent): void {
     if (this.currentQuestion()?.promptTappable && (event.key === 'Enter' || event.key === ' ')) {
       event.preventDefault();
-      this.speakCurrentQuestion();
+      this.onPromptTap();
     }
   }
 
@@ -921,6 +986,10 @@ export class QuizEngineComponent {
 
     if (q.solution) {
       this.solvedVisualOverride.set(q.solution);
+    }
+
+    if (q.tamilAnsweredAudio) {
+      this.playTamilAudio(q.tamilAnsweredAudio, q.tamilAnsweredGap);
     }
 
     this.feedbackText.set(

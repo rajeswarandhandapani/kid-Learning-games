@@ -20,6 +20,15 @@ export interface QuizQuestion {
   reviewId?: string;
   smallQuestion?: boolean;
   questionClass?: string;
+  choicesClass?: string;
+  revealBefore?: string;
+  revealAfter?: string;
+  answeredPrompt?: string;
+  tamilAudio?: string | readonly string[];
+  tamilAudioAuto?: boolean;
+  tamilAudioGap?: number;
+  tamilAnsweredAudio?: string | readonly string[];
+  tamilAnsweredGap?: number;
 }
 
 export interface QuizModeLink {
@@ -46,6 +55,8 @@ export interface QuizGameConfig {
   mascot?: string;
   bigChoices?: boolean;
   questionClass?: string;
+  choicesClass?: string;
+  voiceNote?: boolean;
   bestTimeKey?: string;
   modeGroups?: QuizModeGroup[];
   generateQuestion: (askedSet: Set<string | number>) => QuizQuestion;
