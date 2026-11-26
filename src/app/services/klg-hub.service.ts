@@ -11,8 +11,7 @@ import {
   type KlgTrickyItem,
 } from '../core/klg-progress.service';
 import { KlgSoundsService } from '../core/klg-sounds.service';
-import { ANGULAR_GAME_IDS, isAngularGame, loadAngularQuizGame } from '../games/game-registry';
-import type { QuizGameDefinition } from '../game/quiz-types';
+import { ANGULAR_GAME_IDS, type AngularGameDefinition, isAngularGame, loadAngularGame } from '../games/game-registry';
 
 export type {
   KlgLevelDef,
@@ -136,7 +135,7 @@ export class KlgHubService {
     const id = this.activeGameId();
     return id ? this.catService.byId(id) || null : null;
   });
-  readonly activeDefinition = signal<QuizGameDefinition | null>(null);
+  readonly activeDefinition = signal<AngularGameDefinition | null>(null);
 
   readonly canSpeak = (): boolean => this.soundsService.canSpeak();
 
@@ -532,7 +531,7 @@ export class KlgHubService {
 
   private loadGameDefinition(id: string): void {
     const seq = ++this.loadSeq;
-    void loadAngularQuizGame(id).then((def) => {
+    void loadAngularGame(id).then((def) => {
       if (seq === this.loadSeq && this.activeGameId() === id) {
         this.activeDefinition.set(def);
       }

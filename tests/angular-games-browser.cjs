@@ -280,6 +280,79 @@ async function launchBrowser() {
     }
     console.log('PASS all 9 Phase 2D Angular Tamil Quiz games');
 
+    // 9E. Phase 2E — all 33 KlgRound games across 5 lazy round subject chunks
+    const phase2eRoutes = [
+      // Math Round (8)
+      'clock-setter?level=1',
+      'block-builder?level=1',
+      'coin-shop?level=1',
+      'fraction-pizza?level=1',
+      'number-bonds?level=1',
+      'shape-detectives?level=1',
+      'measure-lab?level=1',
+      'picture-graphs?level=1',
+      // Logic Round (7)
+      'odd-one-out?level=1',
+      'who-am-i?level=1',
+      'robot-path?level=1',
+      'piece-together?level=1',
+      'picture-squares?level=1',
+      'pipe-garden?level=1',
+      'who-lives-where?level=1',
+      // English Round (7)
+      'sound-it-out?level=1',
+      'word-families?level=1',
+      'sight-word-pop?level=1',
+      'sentence-builder?level=1',
+      'story-order?level=1',
+      'word-detective?level=1',
+      'punctuation-pals?level=1',
+      // Science & World Round (6)
+      'life-cycles?level=1',
+      'my-body?level=1',
+      'sort-it?level=1',
+      'weather-wear?level=1',
+      'map-explorer?level=1',
+      'stay-safe?level=1',
+      // Tamil Round (5)
+      'tamil-days-colours?mode=days',
+      'tamil-english-match?level=1',
+      'tamil-picture-sentences?level=1',
+      'tamil-story-time?level=1',
+      'tamil-word-order?level=1',
+    ];
+    for (const route of phase2eRoutes) {
+      await page.goto(`${base}/#play/${route}`);
+      await page.locator('#start-btn').waitFor();
+      await page.locator('#start-btn').click();
+      await page.waitForFunction(() => {
+        const play = document.getElementById('play-screen');
+        const task = (document.getElementById('task')?.textContent || '').trim();
+        const stage = document.getElementById('stage');
+        return play && !play.classList.contains('d-none') && task.length > 0 && stage && stage.children.length > 0;
+      });
+      if (route.startsWith('clock-setter')) {
+        await page.screenshot({ path: 'artifacts/ng-phase2e-round.png' });
+      }
+    }
+    // Interactive gameplay check on number-bonds & odd-one-out (including miss recording)
+    await page.goto(`${base}/#play/number-bonds?level=1`);
+    await page.locator('#start-btn').click();
+    await page.locator('#stage .kv-answer[data-right="1"]').click();
+    await page.locator('#next-btn').waitFor({ state: 'visible' });
+    assert.match(await page.locator('#feedback').textContent(), /Yes!/);
+    await page.locator('#next-btn').click();
+    await page.waitForFunction(() => (document.getElementById('progress-text')?.textContent || '').trim() === '2 / 8');
+
+    await page.goto(`${base}/#play/odd-one-out?level=1`);
+    await page.locator('#start-btn').click();
+    await page.locator('#stage .kv-answer:not([data-right="1"])').first().click();
+    await page.locator('#stage .kv-answer[data-right="1"]').click();
+    await page.locator('#next-btn').waitFor({ state: 'visible' });
+    await page.locator('#next-btn').click();
+    await page.waitForFunction(() => (document.getElementById('progress-text')?.textContent || '').trim() === '2 / 8');
+    console.log('PASS all 33 Phase 2E Angular KlgRound games + interactive gameplay');
+
     // 10. Review My Mistakes inside Angular (#play/counting?max=10&review=1)
     await page.evaluate(() => {
       localStorage.setItem('klg-review-v1', JSON.stringify({
@@ -307,6 +380,34 @@ async function launchBrowser() {
     const revAfter = await page.evaluate(() => JSON.parse(localStorage.getItem('klg-review-v1')));
     assert.equal(revAfter.items[0]?.step, 1, 'review step advanced after Angular review round');
     console.log('PASS Angular Review My Mistakes round');
+
+    // 10B. Review My Mistakes inside Angular KlgRound (#play/number-bonds?level=1&review=1)
+    await page.evaluate(() => {
+      localStorage.setItem('klg-review-v1', JSON.stringify({
+        epoch: 1,
+        cleared: 0,
+        items: [
+          {
+            id: 'number-bonds|level=1|x',
+            gameId: 'number-bonds',
+            query: 'level=1',
+            snapshot: { q: { whole: 7, a: 3, b: 4, hide: 'b', answer: 4, choices: [2, 3, 4, 5] } },
+            step: 0,
+            due: '2000-01-01',
+            misses: 1,
+          },
+        ],
+      }));
+    });
+    await page.goto(`${base}/#play/number-bonds?level=1&review=1`);
+    await page.locator('#klg-review-intro').waitFor();
+    await page.locator('#start-btn').click();
+    await page.locator('#stage .kv-answer[data-right="1"]').click();
+    await page.locator('#next-btn').click();
+    await page.locator('#klg-review-home').waitFor();
+    const roundRevAfter = await page.evaluate(() => JSON.parse(localStorage.getItem('klg-review-v1')));
+    assert.equal(roundRevAfter.items[0]?.step, 1, 'round review step advanced after Angular KlgRound review round');
+    console.log('PASS Angular KlgRound Review My Mistakes round');
 
     // 11. Offline play of Angular game (#play/multiplication) & mobile viewport overflow check
     const expected = await page.evaluate(async () => Object.keys(JSON.parse(await (await fetch('ngsw.json')).text()).hashTable || {}).length);
@@ -346,6 +447,12 @@ async function launchBrowser() {
     await page.locator('.tg-word-choices .quiz-choice-btn').first().waitFor();
     await page.screenshot({ path: 'artifacts/ng-phase2d-mobile.png' });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no mobile overflow on Angular tamil-numbers');
+    await page.goto(`${base}/#play/clock-setter?level=1`);
+    await page.locator('#start-btn').waitFor();
+    await page.locator('#start-btn').click();
+    await page.locator('#stage .kv-clock').first().waitFor();
+    await page.screenshot({ path: 'artifacts/ng-phase2e-mobile.png' });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no mobile overflow on Angular clock-setter');
     console.log('PASS offline Angular game + mobile viewport screenshots');
 
     assert.deepEqual(errors, [], 'no runtime page errors');

@@ -1,13 +1,27 @@
 import type { QuizGameDefinition } from '../game/quiz-types';
+import type { RoundGameDefinition } from '../game/round-types';
 
-type SubjectChunk = 'math' | 'english' | 'logic' | 'science' | 'tamil';
+export type AngularGameDefinition = (QuizGameDefinition & { kind?: 'quiz' }) | RoundGameDefinition;
+
+type GameChunkKey =
+  | 'math'
+  | 'english'
+  | 'logic'
+  | 'science'
+  | 'tamil'
+  | 'math-round'
+  | 'english-round'
+  | 'logic-round'
+  | 'science-round'
+  | 'tamil-round';
 
 /**
- * Synchronous lookup table mapping all 39 migrated QuizEngine game IDs
- * (17 Math + 5 English + 1 Logic + 7 Science & World + 9 Tamil) to their lazy subject chunk.
+ * Synchronous lookup table mapping all 72 migrated game IDs
+ * (39 QuizEngine + 33 KlgRound across Math, English, Logic, Science & World, and Tamil)
+ * to their lazy subject chunk.
  */
-const GAME_SUBJECT: Readonly<Record<string, SubjectChunk>> = {
-  // Math (17)
+const GAME_CHUNK: Readonly<Record<string, GameChunkKey>> = {
+  // Math Quiz (17)
   'number-sounds': 'math',
   counting: 'math',
   'shapes-colors': 'math',
@@ -25,15 +39,40 @@ const GAME_SUBJECT: Readonly<Record<string, SubjectChunk>> = {
   measurement: 'math',
   'market-day': 'math',
   'rounding-place-value': 'math',
-  // English (5)
+  // Math Round (8)
+  'clock-setter': 'math-round',
+  'block-builder': 'math-round',
+  'coin-shop': 'math-round',
+  'fraction-pizza': 'math-round',
+  'number-bonds': 'math-round',
+  'shape-detectives': 'math-round',
+  'measure-lab': 'math-round',
+  'picture-graphs': 'math-round',
+  // English Quiz (5)
   'picture-words': 'english',
   'english-alphabets': 'english',
   'rhyming-words': 'english',
   'reading-stories': 'english',
   opposites: 'english',
-  // Logic (1)
+  // English Round (7)
+  'sound-it-out': 'english-round',
+  'word-families': 'english-round',
+  'sight-word-pop': 'english-round',
+  'sentence-builder': 'english-round',
+  'story-order': 'english-round',
+  'word-detective': 'english-round',
+  'punctuation-pals': 'english-round',
+  // Logic Quiz (1)
   patterns: 'logic',
-  // Science & World (7)
+  // Logic Round (7)
+  'odd-one-out': 'logic-round',
+  'who-am-i': 'logic-round',
+  'robot-path': 'logic-round',
+  'piece-together': 'logic-round',
+  'picture-squares': 'logic-round',
+  'pipe-garden': 'logic-round',
+  'who-lives-where': 'logic-round',
+  // Science & World Quiz (7)
   'feelings-faces': 'science',
   'everyday-tools': 'science',
   'baby-animals': 'science',
@@ -41,7 +80,14 @@ const GAME_SUBJECT: Readonly<Record<string, SubjectChunk>> = {
   'solar-system': 'science',
   'science-quiz': 'science',
   'world-capitals': 'science',
-  // Tamil (9)
+  // Science & World Round (6)
+  'life-cycles': 'science-round',
+  'my-body': 'science-round',
+  'sort-it': 'science-round',
+  'weather-wear': 'science-round',
+  'map-explorer': 'science-round',
+  'stay-safe': 'science-round',
+  // Tamil Quiz (9)
   'tamil-alphabets': 'tamil',
   'tamil-listen-find': 'tamil',
   'tamil-numbers': 'tamil',
@@ -51,36 +97,52 @@ const GAME_SUBJECT: Readonly<Record<string, SubjectChunk>> = {
   'tamil-first-letter': 'tamil',
   'tamil-letter-order': 'tamil',
   'tamil-word-builder': 'tamil',
+  // Tamil Round (5)
+  'tamil-days-colours': 'tamil-round',
+  'tamil-english-match': 'tamil-round',
+  'tamil-picture-sentences': 'tamil-round',
+  'tamil-story-time': 'tamil-round',
+  'tamil-word-order': 'tamil-round',
 };
 
-export const ANGULAR_GAME_IDS: ReadonlySet<string> = new Set(Object.keys(GAME_SUBJECT));
+export const ANGULAR_GAME_IDS: ReadonlySet<string> = new Set(Object.keys(GAME_CHUNK));
 
-const loadedChunks: Partial<Record<SubjectChunk, Promise<Readonly<Record<string, QuizGameDefinition>>>>> = {};
+const loadedChunks: Partial<Record<GameChunkKey, Promise<Readonly<Record<string, AngularGameDefinition>>>>> = {};
 
-function loadSubjectChunk(subject: SubjectChunk): Promise<Readonly<Record<string, QuizGameDefinition>>> {
-  if (!loadedChunks[subject]) {
-    if (subject === 'math') {
-      loadedChunks[subject] = import('./math').then((m) => m.MATH_QUIZ_GAMES);
-    } else if (subject === 'english') {
-      loadedChunks[subject] = import('./english').then((m) => m.ENGLISH_QUIZ_GAMES);
-    } else if (subject === 'logic') {
-      loadedChunks[subject] = import('./logic').then((m) => m.LOGIC_QUIZ_GAMES);
-    } else if (subject === 'tamil') {
-      loadedChunks[subject] = import('./tamil').then((m) => m.TAMIL_QUIZ_GAMES);
+function loadChunk(chunkKey: GameChunkKey): Promise<Readonly<Record<string, AngularGameDefinition>>> {
+  if (!loadedChunks[chunkKey]) {
+    if (chunkKey === 'math') {
+      loadedChunks[chunkKey] = import('./math').then((m) => m.MATH_QUIZ_GAMES);
+    } else if (chunkKey === 'math-round') {
+      loadedChunks[chunkKey] = import('./math-round').then((m) => m.MATH_ROUND_GAMES);
+    } else if (chunkKey === 'english') {
+      loadedChunks[chunkKey] = import('./english').then((m) => m.ENGLISH_QUIZ_GAMES);
+    } else if (chunkKey === 'english-round') {
+      loadedChunks[chunkKey] = import('./english-round').then((m) => m.ENGLISH_ROUND_GAMES);
+    } else if (chunkKey === 'logic') {
+      loadedChunks[chunkKey] = import('./logic').then((m) => m.LOGIC_QUIZ_GAMES);
+    } else if (chunkKey === 'logic-round') {
+      loadedChunks[chunkKey] = import('./logic-round').then((m) => m.LOGIC_ROUND_GAMES);
+    } else if (chunkKey === 'science') {
+      loadedChunks[chunkKey] = import('./science').then((m) => m.SCIENCE_QUIZ_GAMES);
+    } else if (chunkKey === 'science-round') {
+      loadedChunks[chunkKey] = import('./science-round').then((m) => m.SCIENCE_ROUND_GAMES);
+    } else if (chunkKey === 'tamil') {
+      loadedChunks[chunkKey] = import('./tamil').then((m) => m.TAMIL_QUIZ_GAMES);
     } else {
-      loadedChunks[subject] = import('./science').then((m) => m.SCIENCE_QUIZ_GAMES);
+      loadedChunks[chunkKey] = import('./tamil-round').then((m) => m.TAMIL_ROUND_GAMES);
     }
   }
-  return loadedChunks[subject]!;
+  return loadedChunks[chunkKey]!;
 }
 
 export function isAngularGame(id: string | null | undefined): id is string {
-  return !!id && Object.prototype.hasOwnProperty.call(GAME_SUBJECT, id);
+  return !!id && Object.prototype.hasOwnProperty.call(GAME_CHUNK, id);
 }
 
-/** Lazy-loads the subject chunk for `id` (cached after first load) and returns its QuizGameDefinition. */
-export async function loadAngularQuizGame(id: string | null | undefined): Promise<QuizGameDefinition | null> {
+/** Lazy-loads the subject chunk for `id` (cached after first load) and returns its Angular game definition. */
+export async function loadAngularGame(id: string | null | undefined): Promise<AngularGameDefinition | null> {
   if (!isAngularGame(id)) return null;
-  const chunk = await loadSubjectChunk(GAME_SUBJECT[id]);
+  const chunk = await loadChunk(GAME_CHUNK[id]);
   return chunk[id] || null;
 }
