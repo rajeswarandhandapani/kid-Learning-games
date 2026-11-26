@@ -45,6 +45,10 @@ const fakeAudio = () => {
   const clearHeard = () => page.evaluate(() => { window.__heard.length = 0; });
   const noOverflow = async (id) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${id}: horizontal overflow`);
   const plays = () => page.evaluate(() => KlgProgress.summary().plays);
+  async function waitCount(loc, n) {
+    for (let i = 0; i < 40; i++) { if (await loc.count() === n) return; await new Promise((r) => setTimeout(r, 25)); }
+    assert.equal(await loc.count(), n);
+  }
 
   // --- Home: Tamil tab and learning path -----------------------------------
   await page.goto(base);
@@ -58,7 +62,7 @@ const fakeAudio = () => {
   assert.ok(CAT.PATHS.tamil.steps.every((step) => CAT.byId(step.game)), 'every Tamil path step is a real game');
   await page.goto(`${base}/index.html#all`);
   await page.locator('.subject-tabs [data-subject="tamil"]').click();
-  assert.equal(await page.locator('.game-tile:visible').count(), TAMIL_COUNT);
+  await waitCount(page.locator('.game-tile:visible'), TAMIL_COUNT);
   assert.equal(await page.locator('.subject-tabs [data-subject="tamil"]').getAttribute('aria-pressed'), 'true');
   await noOverflow('home');
   await page.screenshot({ path: 'artifacts/home-tamil-mobile.png', fullPage: false });

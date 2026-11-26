@@ -1,4 +1,4 @@
-// End-to-end verification of the Phase 2A + 2B + 2C Angular-hosted QuizEngine suite (all 30 non-Tamil games)
+// End-to-end verification of the Phase 2A + 2B + 2C + 2D Angular-hosted QuizEngine suite (all 39 games)
 // (#play/<id> SPA routing, lazy subject chunks, level persistence, visuals/hints, Practice/Challenge,
 // live Hub progress sync, Review My Mistakes, offline ngsw play, and mobile layout).
 const { chromium } = require('playwright');
@@ -155,8 +155,8 @@ async function launchBrowser() {
       { route: 'shapes-colors', check: null },
       { route: 'comparing-numbers', check: null },
       { route: 'calendar?type=grid', check: '.quiz-visual .kv-month' },
-      { route: 'multiply-pictures', check: '.quiz-visual > *' },
-      { route: 'divide-pictures', check: '.quiz-visual > *' },
+      { route: 'multiply-pictures?mode=groups', check: '.quiz-visual > *' },
+      { route: 'divide-pictures?mode=share', check: '.quiz-visual > *' },
       { route: 'fact-families', check: '.quiz-visual .mv-triangle' },
       { route: 'fractions?type=picture', check: '.quiz-choice-btn.has-visual .kv-frac', screenshot: 'artifacts/ng-phase2b-fractions.png' },
       { route: 'time', check: null },
@@ -239,6 +239,47 @@ async function launchBrowser() {
     }
     console.log('PASS all 13 Phase 2C Angular English/Logic/Science Quiz games');
 
+    // 9D. Phase 2D — all 9 Tamil QuizEngine games (lazy tamil chunk)
+    const phase2dRoutes = [
+      { route: 'tamil-alphabets?mode=listen', check: null },
+      { route: 'tamil-listen-find', check: '.tg-picture-choices .quiz-choice-btn', revealAfterClick: true },
+      { route: 'tamil-numbers?mode=count', check: '.tg-word-choices .quiz-choice-btn' },
+      { route: 'tamil-words?type=wordpic', check: '.quiz-choice-btn.has-visual .kv-choice', screenshot: 'artifacts/ng-phase2d-tamil.png' },
+      { route: 'tamil-short-long?mode=pair', check: '#word-reveal' },
+      { route: 'tamil-sound-blend?mode=see', check: '.tg-sequence-prompt' },
+      { route: 'tamil-first-letter', check: null },
+      { route: 'tamil-letter-order', check: '.tg-sequence-prompt' },
+      { route: 'tamil-word-builder', check: '.tamil-word' },
+    ];
+    for (const item of phase2dRoutes) {
+      await page.goto(`${base}/#play/${item.route}`);
+      await page.locator('#start-btn').waitFor();
+      await page.locator('#start-btn').click();
+      await page.waitForFunction(() => {
+        const prompt = (document.getElementById('question-text')?.textContent || '').trim();
+        const btns = document.querySelectorAll('.quiz-choice-btn:not([disabled])');
+        return prompt.length > 0 && btns.length >= 2;
+      });
+      if (item.check) {
+        await page.locator(item.check).first().waitFor();
+      }
+      if (item.screenshot) {
+        await page.screenshot({ path: item.screenshot });
+      }
+      await page.locator('.quiz-choice-btn').first().click();
+      await page.waitForFunction(() => {
+        const fb = (document.getElementById('quiz-feedback')?.textContent || '').trim();
+        const nextBtn = document.querySelector('.quiz-next');
+        return fb.length > 0 && nextBtn && !nextBtn.closest('.d-none');
+      });
+      if (item.revealAfterClick) {
+        const rev = await page.locator('#word-reveal').textContent();
+        assert.ok(rev && rev.trim().length > 0, `expected #word-reveal after answer on ${item.route}`);
+      }
+      await page.locator('.quiz-next').click();
+    }
+    console.log('PASS all 9 Phase 2D Angular Tamil Quiz games');
+
     // 10. Review My Mistakes inside Angular (#play/counting?max=10&review=1)
     await page.evaluate(() => {
       localStorage.setItem('klg-review-v1', JSON.stringify({
@@ -299,6 +340,12 @@ async function launchBrowser() {
     await page.locator('.quiz-visual .kv-solar, .quiz-choice-btn.has-visual .kv-planet').first().waitFor();
     await page.screenshot({ path: 'artifacts/ng-phase2c-mobile.png' });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no mobile overflow on Angular solar-system');
+    await page.goto(`${base}/#play/tamil-numbers?mode=count`);
+    await page.locator('#start-btn').waitFor();
+    await page.locator('#start-btn').click();
+    await page.locator('.tg-word-choices .quiz-choice-btn').first().waitFor();
+    await page.screenshot({ path: 'artifacts/ng-phase2d-mobile.png' });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no mobile overflow on Angular tamil-numbers');
     console.log('PASS offline Angular game + mobile viewport screenshots');
 
     assert.deepEqual(errors, [], 'no runtime page errors');

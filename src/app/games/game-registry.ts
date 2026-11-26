@@ -1,10 +1,10 @@
 import type { QuizGameDefinition } from '../game/quiz-types';
 
-type SubjectChunk = 'math' | 'english' | 'logic' | 'science';
+type SubjectChunk = 'math' | 'english' | 'logic' | 'science' | 'tamil';
 
 /**
- * Synchronous lookup table mapping all 30 migrated QuizEngine game IDs
- * (17 Math + 5 English + 1 Logic + 7 Science & World) to their lazy subject chunk.
+ * Synchronous lookup table mapping all 39 migrated QuizEngine game IDs
+ * (17 Math + 5 English + 1 Logic + 7 Science & World + 9 Tamil) to their lazy subject chunk.
  */
 const GAME_SUBJECT: Readonly<Record<string, SubjectChunk>> = {
   // Math (17)
@@ -41,6 +41,16 @@ const GAME_SUBJECT: Readonly<Record<string, SubjectChunk>> = {
   'solar-system': 'science',
   'science-quiz': 'science',
   'world-capitals': 'science',
+  // Tamil (9)
+  'tamil-alphabets': 'tamil',
+  'tamil-listen-find': 'tamil',
+  'tamil-numbers': 'tamil',
+  'tamil-words': 'tamil',
+  'tamil-short-long': 'tamil',
+  'tamil-sound-blend': 'tamil',
+  'tamil-first-letter': 'tamil',
+  'tamil-letter-order': 'tamil',
+  'tamil-word-builder': 'tamil',
 };
 
 export const ANGULAR_GAME_IDS: ReadonlySet<string> = new Set(Object.keys(GAME_SUBJECT));
@@ -55,6 +65,8 @@ function loadSubjectChunk(subject: SubjectChunk): Promise<Readonly<Record<string
       loadedChunks[subject] = import('./english').then((m) => m.ENGLISH_QUIZ_GAMES);
     } else if (subject === 'logic') {
       loadedChunks[subject] = import('./logic').then((m) => m.LOGIC_QUIZ_GAMES);
+    } else if (subject === 'tamil') {
+      loadedChunks[subject] = import('./tamil').then((m) => m.TAMIL_QUIZ_GAMES);
     } else {
       loadedChunks[subject] = import('./science').then((m) => m.SCIENCE_QUIZ_GAMES);
     }

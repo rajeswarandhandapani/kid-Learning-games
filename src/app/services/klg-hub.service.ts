@@ -457,6 +457,7 @@ export class KlgHubService {
 
     if (this.view() === 'play' && nextView !== 'play') {
       this.soundsService.cancelSpeech();
+      (window as unknown as { KlgTamilAudio?: { stop(): void } }).KlgTamilAudio?.stop();
     }
 
     const prevGameId = this.activeGameId();
