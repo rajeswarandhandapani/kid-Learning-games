@@ -105,7 +105,7 @@ function makePictureOppositeQuestion(): QuizQuestion {
   const wp = klgWordPics();
   if (!wp) return makeOppositeQuestion();
   const [word, answer] = shuffle(pick(wp.OPPOSITES));
-  const decoyWords = safeDecoys(word, answer, 12)
+  const decoyWords = safeDecoys(word, answer, ALL_WORDS.length)
     .filter((w) => wp.has(w))
     .slice(0, 3);
   if (decoyWords.length < 3) return makeOppositeQuestion();

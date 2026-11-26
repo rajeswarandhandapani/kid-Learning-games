@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, inject, viewChild } from '@angular/core';
 import { ParentDialogComponent } from './components/parent-dialog.component';
 import { QuizEngineComponent } from './game/quiz-engine.component';
+import { KlgRoundEngineComponent } from './game/round-engine.component';
 import { ConfirmDialogComponent } from './kit/confirm-dialog.component';
 import { ToastComponent } from './kit/toast.component';
 import { KlgHubService } from './services/klg-hub.service';
@@ -9,20 +10,33 @@ import { KlgHubService } from './services/klg-hub.service';
   selector: 'app-root',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ParentDialogComponent, QuizEngineComponent, ToastComponent, ConfirmDialogComponent],
+  imports: [ParentDialogComponent, QuizEngineComponent, KlgRoundEngineComponent, ToastComponent, ConfirmDialogComponent],
   template: `
     @if (hub.view() === 'play' && hub.activeGame()) {
       @if (hub.activeDefinition(); as def) {
-        <klg-quiz-engine
-          [game]="hub.activeGame()!"
-          [definition]="def"
-          [query]="hub.activeGameQuery()"
-          [angularGameIds]="hub.angularGameIds"
-          (navigateQuery)="hub.setActiveGameQuery($event)"
-          (goWorld)="hub.go(null, 'world/' + $event)"
-          (goHome)="hub.go(null, 'home')"
-          (openGame)="hub.openGame(null, $event.gameId, $event.query)"
-        />
+        @if (def.kind === 'round') {
+          <klg-round-engine
+            [game]="hub.activeGame()!"
+            [definition]="def"
+            [query]="hub.activeGameQuery()"
+            [angularGameIds]="hub.angularGameIds"
+            (navigateQuery)="hub.setActiveGameQuery($event)"
+            (goWorld)="hub.go(null, 'world/' + $event)"
+            (goHome)="hub.go(null, 'home')"
+            (openGame)="hub.openGame(null, $event.gameId, $event.query)"
+          />
+        } @else {
+          <klg-quiz-engine
+            [game]="hub.activeGame()!"
+            [definition]="def"
+            [query]="hub.activeGameQuery()"
+            [angularGameIds]="hub.angularGameIds"
+            (navigateQuery)="hub.setActiveGameQuery($event)"
+            (goWorld)="hub.go(null, 'world/' + $event)"
+            (goHome)="hub.go(null, 'home')"
+            (openGame)="hub.openGame(null, $event.gameId, $event.query)"
+          />
+        }
       }
     } @else {
     <a class="skip-link" href="#main" (click)="skipToMain($event)">Skip to games</a>

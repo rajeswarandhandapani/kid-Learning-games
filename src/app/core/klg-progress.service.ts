@@ -112,6 +112,7 @@ interface ProgressGlobal {
     tricky(limit?: number): KlgTrickyItem[];
     dueHere(limit?: number, opts?: { gameId?: string; query?: string }): KlgReviewItem[];
     miss(item: { gameId?: string; query?: string; key: string; snapshot: unknown; prompt?: string; answer?: string }): string | null;
+    note?(id: string, answer: string): void;
     answered(id: string, correct: boolean): 'cleared' | 'later' | 'again';
     finish(result: { right: number; cleared: number }): KlgRecordOutcome;
   };
@@ -235,6 +236,13 @@ export class KlgProgressService {
     const outcome = p.review.answered(id, correct);
     this.refresh();
     return outcome;
+  }
+
+  recordReviewNote(id: string, answer: string): void {
+    const p = this.global();
+    if (!p?.review?.note || !answer) return;
+    p.review.note(id, answer);
+    this.refresh();
   }
 
   finishReview(result: { right: number; cleared: number }): KlgRecordOutcome | null {
