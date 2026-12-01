@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, inject, viewChild } from '@angular/core';
 import { ParentDialogComponent } from './components/parent-dialog.component';
+import { CustomGameHostComponent } from './game/custom-game-host.component';
 import { QuizEngineComponent } from './game/quiz-engine.component';
 import { KlgRoundEngineComponent } from './game/round-engine.component';
 import { ConfirmDialogComponent } from './kit/confirm-dialog.component';
@@ -10,7 +11,14 @@ import { KlgHubService } from './services/klg-hub.service';
   selector: 'app-root',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ParentDialogComponent, QuizEngineComponent, KlgRoundEngineComponent, ToastComponent, ConfirmDialogComponent],
+  imports: [
+    ParentDialogComponent,
+    CustomGameHostComponent,
+    QuizEngineComponent,
+    KlgRoundEngineComponent,
+    ToastComponent,
+    ConfirmDialogComponent,
+  ],
   template: `
     @if (hub.view() === 'play' && hub.activeGame()) {
       @if (hub.activeDefinition(); as def) {
@@ -25,6 +33,30 @@ import { KlgHubService } from './services/klg-hub.service';
             (goHome)="hub.go(null, 'home')"
             (openGame)="hub.openGame(null, $event.gameId, $event.query)"
           />
+        } @else if (def.kind === 'custom') {
+          @if (def.quizFallback && useQuizFallback()) {
+            <klg-quiz-engine
+              [game]="hub.activeGame()!"
+              [definition]="def.quizFallback"
+              [query]="hub.activeGameQuery()"
+              [angularGameIds]="hub.angularGameIds"
+              (navigateQuery)="hub.setActiveGameQuery($event)"
+              (goWorld)="hub.go(null, 'world/' + $event)"
+              (goHome)="hub.go(null, 'home')"
+              (openGame)="hub.openGame(null, $event.gameId, $event.query)"
+            />
+          } @else {
+            <klg-custom-game
+              [game]="hub.activeGame()!"
+              [definition]="def"
+              [query]="hub.activeGameQuery()"
+              [angularGameIds]="hub.angularGameIds"
+              (navigateQuery)="hub.setActiveGameQuery($event)"
+              (goWorld)="hub.go(null, 'world/' + $event)"
+              (goHome)="hub.go(null, 'home')"
+              (openGame)="hub.openGame(null, $event.gameId, $event.query)"
+            />
+          }
         } @else {
           <klg-quiz-engine
             [game]="hub.activeGame()!"
@@ -439,6 +471,11 @@ import { KlgHubService } from './services/klg-hub.service';
 export class App {
   readonly hub = inject(KlgHubService);
   private readonly mainEl = viewChild<ElementRef<HTMLElement>>('mainEl');
+
+  useQuizFallback(): boolean {
+    const p = new URLSearchParams(this.hub.activeGameQuery());
+    return p.has('level') || p.has('review');
+  }
 
   starsAria(): string {
     const n = this.hub.summary().stars;

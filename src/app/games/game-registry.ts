@@ -1,7 +1,11 @@
+import type { CustomGameDefinition } from '../game/custom-types';
 import type { QuizGameDefinition } from '../game/quiz-types';
 import type { RoundGameDefinition } from '../game/round-types';
 
-export type AngularGameDefinition = (QuizGameDefinition & { kind?: 'quiz' }) | RoundGameDefinition;
+export type AngularGameDefinition =
+  | (QuizGameDefinition & { kind?: 'quiz' })
+  | RoundGameDefinition
+  | CustomGameDefinition;
 
 type GameChunkKey =
   | 'math'
@@ -13,11 +17,15 @@ type GameChunkKey =
   | 'english-round'
   | 'logic-round'
   | 'science-round'
-  | 'tamil-round';
+  | 'tamil-round'
+  | 'custom-math'
+  | 'custom-logic'
+  | 'custom-tamil'
+  | 'custom-bee';
 
 /**
- * Synchronous lookup table mapping all 72 migrated game IDs
- * (39 QuizEngine + 33 KlgRound across Math, English, Logic, Science & World, and Tamil)
+ * Synchronous lookup table mapping all 84 migrated game IDs
+ * (39 QuizEngine + 33 KlgRound + 12 Custom across Math, English, Logic, Science & World, and Tamil)
  * to their lazy subject chunk.
  */
 const GAME_CHUNK: Readonly<Record<string, GameChunkKey>> = {
@@ -103,6 +111,22 @@ const GAME_CHUNK: Readonly<Record<string, GameChunkKey>> = {
   'tamil-picture-sentences': 'tamil-round',
   'tamil-story-time': 'tamil-round',
   'tamil-word-order': 'tamil-round',
+  // Custom Math (3)
+  'share-fairly': 'custom-math',
+  'array-garden': 'custom-math',
+  'multiples-hunt': 'custom-math',
+  // Custom Logic (1)
+  'memory-match': 'custom-logic',
+  // Custom Tamil (7)
+  'tamil-letter-chart': 'custom-tamil',
+  'tamil-letter-pop': 'custom-tamil',
+  'tamil-tracing': 'custom-tamil',
+  'tamil-memory': 'custom-tamil',
+  'tamil-word-puzzle': 'custom-tamil',
+  'tamil-sentence-words': 'custom-tamil',
+  'tamil-missing-letters': 'custom-tamil',
+  // Custom English / Spelling Bee (1)
+  'spelling-bee': 'custom-bee',
 };
 
 export const ANGULAR_GAME_IDS: ReadonlySet<string> = new Set(Object.keys(GAME_CHUNK));
@@ -129,8 +153,16 @@ function loadChunk(chunkKey: GameChunkKey): Promise<Readonly<Record<string, Angu
       loadedChunks[chunkKey] = import('./science-round').then((m) => m.SCIENCE_ROUND_GAMES);
     } else if (chunkKey === 'tamil') {
       loadedChunks[chunkKey] = import('./tamil').then((m) => m.TAMIL_QUIZ_GAMES);
-    } else {
+    } else if (chunkKey === 'tamil-round') {
       loadedChunks[chunkKey] = import('./tamil-round').then((m) => m.TAMIL_ROUND_GAMES);
+    } else if (chunkKey === 'custom-math') {
+      loadedChunks[chunkKey] = import('./custom-math').then((m) => m.CUSTOM_MATH_GAMES);
+    } else if (chunkKey === 'custom-logic') {
+      loadedChunks[chunkKey] = import('./custom-logic').then((m) => m.CUSTOM_LOGIC_GAMES);
+    } else if (chunkKey === 'custom-tamil') {
+      loadedChunks[chunkKey] = import('./custom-tamil').then((m) => m.CUSTOM_TAMIL_GAMES);
+    } else {
+      loadedChunks[chunkKey] = import('./custom-bee').then((m) => m.CUSTOM_BEE_GAMES);
     }
   }
   return loadedChunks[chunkKey]!;

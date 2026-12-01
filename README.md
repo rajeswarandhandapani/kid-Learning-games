@@ -13,7 +13,7 @@ npm test                  # unit, bank, catalogue, ngsw-config, progress, review
 npm run build             # syncs src/index.html and builds dist/kid-Learning-games/browser (--base-href ./)
 npm run build:pages       # production build for GitHub Pages (--base-href /kid-Learning-games/)
 npm run test:e2e          # builds/uses dist/ (auto-starts serve-dist.cjs) and tests Hub + all 84 games
-npm run test:ng-games     # Playwright suite for all 72 Angular-hosted games (#play/<id>)
+npm run test:ng-games     # Playwright suite for all 84 Angular-hosted games (#play/<id>)
 npm run test:offline      # caches with ngsw-worker.js, goes offline, plays parameterized games & audio
 node scripts/serve-dist.cjs   # serves dist/kid-Learning-games/browser at http://localhost:4173
 npm run test:bee          # Spelling Bee training rules, words & viewports (with server running)
@@ -33,7 +33,7 @@ npm run sync:index        # keeps src/index.html title count and <noscript> list
 ## Architecture & deployment
 
 - **Hub shell (`src/`):** Angular v22 zoneless Hub (`app.ts`, `klg-hub.service.ts`, `parent-dialog.component.ts`) + vendored `src/app/kit/` components (`angular-pwa-kit`).
-- **Angular game runtime (Phase 2A–2E):** Core Signal services (`KlgCatalogueService`, `KlgSoundsService`, `KlgProgressService`), `GameTopBarComponent` / `GameLevelRowComponent`, `QuizEngineComponent`, and `KlgRoundEngineComponent` power native SPA routes (`#play/<id>`) for **72 games** across Math (25), English (12), Logic (8), Science & world (13), and Tamil (14) via lazy-loaded subject chunks (`src/app/games/{math,math-round,english,english-round,logic,logic-round,science,science-round,tamil,tamil-round}/`), leaving only the 12 bespoke/custom games (Phase 2F) before legacy cleanup (Phase 3), while preserving all `klg-*` / `klg-*-best-ms:*` `localStorage` data.
+- **Angular game runtime (Phase 2A–2F):** Core Signal services (`KlgCatalogueService`, `KlgSoundsService`, `KlgProgressService`), `GameTopBarComponent` / `GameLevelRowComponent`, `QuizEngineComponent`, `KlgRoundEngineComponent`, and `CustomGameHostComponent` power native SPA routes (`#play/<id>`) for all **84 games** across Math (28), English (13), Logic (9), Science & world (13), and Tamil (21) via 14 lazy-loaded chunks (`src/app/games/{math,math-round,english,english-round,logic,logic-round,science,science-round,tamil,tamil-round,custom-math,custom-logic,custom-tamil,custom-bee}/`), leaving only Phase 3 legacy cleanup while preserving all `klg-*` / `klg-*-best-ms:*` `localStorage` data.
 - **Offline service worker (`ngsw-config.json`):** Prefetches the Angular Hub, `assets/**`, and `games/**` with `cacheQueryOptions.ignoreSearch: true` for parameterized game URLs while excluding `!/**/games/**` from SPA navigation rewrites.
 - **Deployment (Path A):** `.github/workflows/deploy.yml` builds on push to `main` (`npm ci` → `npm test` → `ng build --configuration production --base-href /kid-Learning-games/`) and deploys `dist/kid-Learning-games/browser` via `actions/deploy-pages`.
 

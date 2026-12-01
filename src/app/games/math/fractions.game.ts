@@ -131,19 +131,32 @@ function makePictureQuestion(level: number): QuizQuestion {
   const d = pick(denoms);
   const n = randomInt(1, d - 1);
   const style = (['pie', 'bar'] as const)[randomInt(0, 1)];
-  const others = shuffle([...Array(d - 1)].map((_, i) => i + 1).filter((x) => x !== n)).slice(0, 3);
-  const all = [n, ...others];
+  const all: FractionTuple[] = [[n, d]];
+  const sameDenom = shuffle([...Array(d - 1)].map((_, i) => i + 1).filter((x) => x !== n));
+  for (const x of sameDenom) {
+    if (all.length === 4) break;
+    const cand: FractionTuple = [x, d];
+    if (!all.some((e) => valueEquals(e, cand))) all.push(cand);
+  }
+  const fallbacks: readonly FractionTuple[] = shuffle([
+    [1, 3], [2, 3], [1, 4], [3, 4], [1, 5], [2, 5], [3, 5], [1, 6], [5, 6],
+  ]);
+  for (const cand of fallbacks) {
+    if (all.length === 4) break;
+    if (!all.some((e) => valueEquals(e, cand))) all.push(cand);
+  }
   const labels: Record<string, string> = {};
   const visuals: Record<string, () => HTMLElement | null> = {};
-  all.forEach((x) => {
-    labels[frac(x, d)] = `a ${style} with ${x} of ${d} parts shaded`;
-    visuals[frac(x, d)] = () => fractionPicture(x, d, style, '🍓');
+  all.forEach(([num, den]) => {
+    const key = frac(num, den);
+    labels[key] = `a ${style} with ${num} of ${den} parts shaded`;
+    visuals[key] = () => fractionPicture(num, den, style, '🍓');
   });
   return {
     prompt: `Which picture shows ${frac(n, d)}?`,
     dedupeKey: `pic:${style}:${n}/${d}`,
     correctAnswer: frac(n, d),
-    choices: shuffle(all.map((x) => frac(x, d))),
+    choices: shuffle(all.map(([num, den]) => frac(num, den))),
     choiceVisuals: visuals,
     choiceLabels: labels,
     noChoiceListen: true,

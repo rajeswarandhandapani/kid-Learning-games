@@ -169,11 +169,23 @@ async function launchBrowser() {
       await page.goto(`${base}/#play/${item.route}`);
       await page.locator('#start-btn').waitFor();
       await page.locator('#start-btn').click();
-      await page.waitForFunction(() => {
-        const prompt = (document.getElementById('question-text')?.textContent || '').trim();
-        const btns = document.querySelectorAll('.quiz-choice-btn:not([disabled])');
-        return prompt.length > 0 && btns.length >= 2;
-      });
+      try {
+        await page.waitForFunction(() => {
+          const prompt = (document.getElementById('question-text')?.textContent || '').trim();
+          const btns = document.querySelectorAll('.quiz-choice-btn:not([disabled])');
+          return prompt.length > 0 && btns.length >= 2;
+        });
+      } catch (err) {
+        const snap = await page.evaluate(() => ({
+          hash: location.hash,
+          prompt: document.getElementById('question-text')?.textContent,
+          btns: document.querySelectorAll('.quiz-choice-btn').length,
+          disabledBtns: document.querySelectorAll('.quiz-choice-btn[disabled]').length,
+          startCls: document.getElementById('start-screen')?.className,
+          quizCls: document.getElementById('quiz-screen')?.className,
+        }));
+        throw new Error(`Phase 2B route ${item.route} timed out: ${JSON.stringify(snap)} errors=${JSON.stringify(errors)} :: ${err.message}`);
+      }
       if (item.check) {
         await page.locator(item.check).first().waitFor();
       }
@@ -214,11 +226,23 @@ async function launchBrowser() {
       await page.goto(`${base}/#play/${item.route}`);
       await page.locator('#start-btn').waitFor();
       await page.locator('#start-btn').click();
-      await page.waitForFunction(() => {
-        const prompt = (document.getElementById('question-text')?.textContent || '').trim();
-        const btns = document.querySelectorAll('.quiz-choice-btn:not([disabled])');
-        return prompt.length > 0 && btns.length >= 2;
-      });
+      try {
+        await page.waitForFunction(() => {
+          const prompt = (document.getElementById('question-text')?.textContent || '').trim();
+          const btns = document.querySelectorAll('.quiz-choice-btn:not([disabled])');
+          return prompt.length > 0 && btns.length >= 2;
+        });
+      } catch (err) {
+        const snap = await page.evaluate(() => ({
+          hash: location.hash,
+          prompt: document.getElementById('question-text')?.textContent,
+          btns: document.querySelectorAll('.quiz-choice-btn').length,
+          disabledBtns: document.querySelectorAll('.quiz-choice-btn[disabled]').length,
+          startCls: document.getElementById('start-screen')?.className,
+          quizCls: document.getElementById('quiz-screen')?.className,
+        }));
+        throw new Error(`Phase 2B route ${item.route} timed out: ${JSON.stringify(snap)} errors=${JSON.stringify(errors)} :: ${err.message}`);
+      }
       if (item.check) {
         await page.locator(item.check).first().waitFor();
       }
@@ -255,11 +279,23 @@ async function launchBrowser() {
       await page.goto(`${base}/#play/${item.route}`);
       await page.locator('#start-btn').waitFor();
       await page.locator('#start-btn').click();
-      await page.waitForFunction(() => {
-        const prompt = (document.getElementById('question-text')?.textContent || '').trim();
-        const btns = document.querySelectorAll('.quiz-choice-btn:not([disabled])');
-        return prompt.length > 0 && btns.length >= 2;
-      });
+      try {
+        await page.waitForFunction(() => {
+          const prompt = (document.getElementById('question-text')?.textContent || '').trim();
+          const btns = document.querySelectorAll('.quiz-choice-btn:not([disabled])');
+          return prompt.length > 0 && btns.length >= 2;
+        });
+      } catch (err) {
+        const snap = await page.evaluate(() => ({
+          hash: location.hash,
+          prompt: document.getElementById('question-text')?.textContent,
+          btns: document.querySelectorAll('.quiz-choice-btn').length,
+          disabledBtns: document.querySelectorAll('.quiz-choice-btn[disabled]').length,
+          startCls: document.getElementById('start-screen')?.className,
+          quizCls: document.getElementById('quiz-screen')?.className,
+        }));
+        throw new Error(`Phase 2B route ${item.route} timed out: ${JSON.stringify(snap)} errors=${JSON.stringify(errors)} :: ${err.message}`);
+      }
       if (item.check) {
         await page.locator(item.check).first().waitFor();
       }
@@ -352,6 +388,28 @@ async function launchBrowser() {
     await page.locator('#next-btn').click();
     await page.waitForFunction(() => (document.getElementById('progress-text')?.textContent || '').trim() === '2 / 8');
     console.log('PASS all 33 Phase 2E Angular KlgRound games + interactive gameplay');
+
+    // 9F. Verify all 12 Phase 2F custom Angular games + quiz fallback
+    const phase2fRoutes = [
+      { route: 'memory-match?pairs=6', check: async () => { await page.locator('#start-btn').click(); await page.locator('#memory-board .memory-card').first().waitFor(); } },
+      { route: 'share-fairly?level=1', check: async () => { await page.locator('#start-btn').click(); await page.locator('#share-plates button').first().waitFor(); } },
+      { route: 'array-garden?level=1', check: async () => { await page.locator('#start-btn').click(); await page.locator('#garden .ag-cell').first().waitFor(); } },
+      { route: 'multiples-hunt?table=2', check: async () => { await page.locator('#start-btn').click(); await page.locator('#hunt-grid button').first().waitFor(); } },
+      { route: 'tamil-letter-chart', check: async () => { await page.locator('#chart-grid .tg-letter').first().waitFor(); await page.locator('#tab-uyirmei').click(); assert.equal(await page.locator('#chart-grid .tg-letter').count(), 216); } },
+      { route: 'tamil-letter-pop', check: async () => { await page.locator('#start-btn').click(); await page.locator('#pop-field .tg-bubble').first().waitFor(); } },
+      { route: 'tamil-tracing', check: async () => { await page.locator('#start-btn').click(); await page.locator('#trace-canvas').waitFor(); } },
+      { route: 'tamil-memory', check: async () => { await page.locator('#start-btn').click(); await page.locator('#memory-board .tg-memory-card').first().waitFor(); } },
+      { route: 'tamil-word-puzzle', check: async () => { await page.locator('#start-btn').click(); await page.locator('#puzzle-tiles .tg-tile').first().waitFor(); } },
+      { route: 'tamil-sentence-words', check: async () => { await page.locator('#start-btn').click(); await page.locator('#tamil-answer').waitFor(); } },
+      { route: 'tamil-missing-letters', check: async () => { await page.locator('#start-btn').click(); const chunks = await page.locator('#typing-sentence').evaluate((el) => [...el.childNodes].length); assert.equal(chunks, 5); } },
+      { route: 'spelling-bee?focus=list', check: async () => { await page.locator('#bee-modes').waitFor(); await page.screenshot({ path: 'artifacts/ng-phase2f-bee.png' }); await page.locator('#start-btn').click(); await page.locator('#bee-body').waitFor(); } },
+      { route: 'spelling-bee?level=1', check: async () => { await page.locator('#start-btn').click(); await page.locator('.quiz-choice-btn').first().waitFor(); } },
+    ];
+    for (const item of phase2fRoutes) {
+      await page.goto(`${base}/#play/${item.route}`);
+      await item.check();
+    }
+    console.log('PASS all 12 Phase 2F custom Angular games (84/84 migrated) + Spelling Bee quiz fallback');
 
     // 10. Review My Mistakes inside Angular (#play/counting?max=10&review=1)
     await page.evaluate(() => {
@@ -453,6 +511,13 @@ async function launchBrowser() {
     await page.locator('#stage .kv-clock').first().waitFor();
     await page.screenshot({ path: 'artifacts/ng-phase2e-mobile.png' });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no mobile overflow on Angular clock-setter');
+    await page.goto(`${base}/#play/spelling-bee?focus=list`);
+    await page.locator('#bee-modes').waitFor();
+    await page.screenshot({ path: 'artifacts/ng-phase2f-mobile.png' });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no mobile overflow on Angular spelling-bee');
+    await page.goto(`${base}/#play/tamil-letter-chart`);
+    await page.locator('#chart-grid .tg-letter').first().waitFor();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no mobile overflow on Angular tamil-letter-chart');
     console.log('PASS offline Angular game + mobile viewport screenshots');
 
     assert.deepEqual(errors, [], 'no runtime page errors');

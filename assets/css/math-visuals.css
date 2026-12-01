@@ -21,7 +21,7 @@
 .mv-plain { background: #f4f6ff; border: 2px dashed #aab7d6; border-radius: 14px; }
 
 /* Arrays */
-.mv-array { display: grid; grid-template-columns: repeat(var(--cols), auto); gap: 2px 4px; justify-content: center; padding: 10px; background: #f7faf4; border: 1px solid #dfe9d6; border-radius: 12px; }
+.mv-array { display: grid; grid-template-columns: repeat(var(--cols), auto); gap: 2px 4px; justify-content: center; padding: 10px; background: #f7faf4; border: 1px solid #dfe9d6; border-radius: 12px; max-width: 100%; overflow-x: auto; box-sizing: border-box; }
 
 /* Loose pile, rows of five so it can be counted */
 .mv-pile { display: flex; flex-direction: column; align-items: center; gap: 2px; }
@@ -119,4 +119,7 @@
   .quiz-question.mv-story { font-size: 1.1rem; }
   .sf-plates { grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); }
   .sf-plate { min-height: 96px; font-size: 1.15rem; }
+}
+@media (max-width: 480px) {
+  .mv-array { --item: min(1.25rem, calc((100vw - 110px) / var(--cols) - 4px)); gap: 2px; padding: 8px; }
 }
