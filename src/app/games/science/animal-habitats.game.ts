@@ -1,4 +1,4 @@
-import * as rawHabitatsBank from '../../../../games/animal-habitats/questions.js';
+import * as rawHabitatsBank from '../banks/animal-habitats/questions.js';
 import type { QuizGameDefinition, QuizQuestion } from '../../game/quiz-types';
 import { klgScene, pick, shuffle, unwrapCjs } from '../math/math-helpers';
 

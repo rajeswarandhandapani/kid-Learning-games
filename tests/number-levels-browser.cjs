@@ -77,7 +77,7 @@ const CHECKS = {
  for (const [path, check] of Object.entries(CHECKS)) {
   let sawTwelve = false;
   for (let round = 0; round < (path.startsWith('multiplication') ? 3 : 2); round++) {
-   await page.goto(`${base}/games/${path}`);
+   await page.goto(`${base}/#play/${path.replace('/index.html', '')}`);
    await page.locator('#start-btn').click();
    const total = Number(await page.locator('#total-questions').textContent());
    for (let i = 0; i < total; i++) {

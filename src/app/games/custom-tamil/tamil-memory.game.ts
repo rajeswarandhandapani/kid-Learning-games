@@ -1,11 +1,12 @@
 import type { CustomGameDefinition } from '../../game/custom-types';
-import { klgTamil, klgTamilAudio, klgTamilWords, type TamilWordEntry } from '../tamil/tamil-helpers';
+import { klgTamil, klgTamilAudio, klgTamilWords } from '../tamil/tamil-helpers';
 
 const PAIR_COUNT = 6;
 
 interface MemoryCard {
   id: number;
-  word: TamilWordEntry;
+  speak: string;
+  matchText: string;
   display: string;
   isTamil: boolean;
 }
@@ -18,15 +19,20 @@ export const tamilMemoryGame: CustomGameDefinition = {
     const T = klgTamil()!;
     const A = klgTamilAudio();
     const words = klgTamilWords();
+    const isSignsMode = ctx.params.get('mode') === 'signs';
 
     ctx.root.innerHTML = `
       <div id="start-screen" class="card quiz-card p-4 text-center">
         <div class="card-body">
           <div class="game-card-icon mb-2">🃏</div>
           <h1 class="h3 fw-bold">Tamil Memory Match</h1>
-          <p class="text-muted">Match every picture card to its Tamil word!</p>
+          <p class="text-muted">${
+            isSignsMode
+              ? 'Match every vowel card to its க consonant-vowel form!'
+              : 'Match every picture card to its Tamil word!'
+          }</p>
           <div id="level-slot"></div>
-          <p id="quiz-info">6 pairs · tap cards to turn them over</p>
+          <p id="quiz-info">${isSignsMode ? '6 vowel-sign pairs · tap cards to turn them over' : '6 pairs · tap cards to turn them over'}</p>
           <button id="start-btn" type="button" class="btn btn-lg text-white fw-bold px-5 mt-2" style="background: var(--klg-purple);">
             Start Matching
           </button>
@@ -79,13 +85,29 @@ export const tamilMemoryGame: CustomGameDefinition = {
       opened = [];
       matched = 0;
       locked = false;
-      const picked = T.sample(words, PAIR_COUNT);
-      const deck: MemoryCard[] = T.shuffle(
-        picked.flatMap((word, i) => [
-          { id: i, word, display: word.emoji, isTamil: false },
-          { id: i, word, display: word.tamil, isTamil: true },
-        ]),
-      );
+      const deck: MemoryCard[] = isSignsMode
+        ? T.shuffle(
+            T.sample(
+              T.VOWELS.map((v, idx) => ({ vowel: v.tamil, sign: T.VOWEL_SIGNS[idx] })).filter((x) => Boolean(x.sign)),
+              PAIR_COUNT,
+            ).flatMap((item, i) => {
+              const signed = `க${item.sign}`;
+              const matchText = `${item.vowel} → ${signed}`;
+              return [
+                { id: i, display: item.vowel, isTamil: true, speak: item.vowel, matchText },
+                { id: i, display: signed, isTamil: true, speak: signed, matchText },
+              ];
+            }),
+          )
+        : T.shuffle(
+            T.sample(words, PAIR_COUNT).flatMap((word, i) => {
+              const matchText = `${word.tamil} = ${word.english}`;
+              return [
+                { id: i, display: word.emoji, isTamil: false, speak: word.tamil, matchText },
+                { id: i, display: word.tamil, isTamil: true, speak: word.tamil, matchText },
+              ];
+            }),
+          );
 
       board.replaceChildren();
       $('#memory-status').textContent = `0 / ${PAIR_COUNT} pairs`;
@@ -96,7 +118,7 @@ export const tamilMemoryGame: CustomGameDefinition = {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'memory-card tg-memory-card';
-        btn.setAttribute('aria-label', card.isTamil ? 'Tamil word card' : 'Picture card');
+        btn.setAttribute('aria-label', card.isTamil ? 'Tamil letter or word card' : 'Picture card');
         btn.textContent = '❓';
 
         btn.addEventListener('click', () => {
@@ -107,7 +129,7 @@ export const tamilMemoryGame: CustomGameDefinition = {
           if (card.isTamil) {
             btn.classList.add('tamil-glyph');
             btn.setAttribute('lang', 'ta');
-            A?.say(card.word.tamil);
+            A?.say(card.speak);
           }
           opened.push({ btn, card });
 
@@ -121,9 +143,9 @@ export const tamilMemoryGame: CustomGameDefinition = {
               matched += 1;
               opened = [];
               $('#memory-status').textContent = `${matched} / ${PAIR_COUNT} pairs`;
-              feedback.textContent = `Match! ${first.card.word.tamil} = ${first.card.word.english}`;
+              feedback.textContent = `Match! ${first.card.matchText}`;
               ctx.cheer(second.btn);
-              A?.say(first.card.word.tamil);
+              A?.say(first.card.speak);
               if (matched === PAIR_COUNT) {
                 flipTimer = setTimeout(() => {
                   showScreen('finish');

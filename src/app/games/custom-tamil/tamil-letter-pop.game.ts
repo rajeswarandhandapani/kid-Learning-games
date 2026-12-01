@@ -20,7 +20,8 @@ export const tamilLetterPopGame: CustomGameDefinition = {
     const T = klgTamil()!;
     const A = klgTamilAudio();
     const setParam = ctx.params.get('set') || 'uyir';
-    const active = (s: string) => (setParam === s ? 'btn-secondary' : 'btn-outline-secondary');
+    const normalizedSet = setParam === 'consonants' ? 'mei' : setParam === 'words' ? 'uyirmei' : setParam;
+    const active = (s: string) => (normalizedSet === s ? 'btn-secondary' : 'btn-outline-secondary');
 
     ctx.root.innerHTML = `
       <div id="start-screen" class="card quiz-card p-4 text-center">
@@ -78,8 +79,8 @@ export const tamilLetterPopGame: CustomGameDefinition = {
     if (reducedMotion) field.classList.add('still');
 
     function bankForSet(): string[] {
-      if (setParam === 'mei') return T.CONSONANTS.map((c) => c.tamil);
-      if (setParam === 'uyirmei') {
+      if (setParam === 'mei' || setParam === 'consonants') return T.CONSONANTS.map((c) => c.tamil);
+      if (setParam === 'uyirmei' || setParam === 'words') {
         const recorded = T.UYIRMEI.filter((u) => A?.has(u.tamil)).map((u) => u.tamil);
         return recorded.length >= 12 ? recorded : T.UYIRMEI.slice(0, 36).map((u) => u.tamil);
       }

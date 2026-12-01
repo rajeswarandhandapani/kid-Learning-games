@@ -2,10 +2,10 @@
 // of each and prove it without the game's own solving code where that is possible.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const squares = require('../games/picture-squares/puzzle.js');
-const pipes = require('../games/pipe-garden/puzzle.js');
-const houses = require('../games/who-lives-where/puzzle.js');
-const pieces = require('../games/piece-together/scenes.js');
+const squares = require('../src/app/games/banks/picture-squares/puzzle.js');
+const pipes = require('../src/app/games/banks/pipe-garden/puzzle.js');
+const houses = require('../src/app/games/banks/who-lives-where/puzzle.js');
+const pieces = require('../src/app/games/banks/piece-together/scenes.js');
 
 /** Counts the ways to finish a square by trying everything, stopping at `limit`. */
 function countFinishes(grid, limit = 2) {

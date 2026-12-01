@@ -11,8 +11,16 @@ const base = process.env.BASE_URL || 'http://localhost:4173';
 const only = process.env.ONLY;
 const width = Number(process.env.VIEW_WIDTH || 390);
 
-const gamesUsing = (needle) => fs.readdirSync('games')
- .filter((id) => fs.existsSync(`games/${id}/game.js`) && fs.readFileSync(`games/${id}/game.js`, 'utf8').includes(needle));
+const gamesUsing = (kind) => {
+  const src = fs.readFileSync('src/app/games/game-registry.ts', 'utf8');
+  const block = src.slice(src.indexOf('const GAME_CHUNK'), src.indexOf('export const ANGULAR_GAME_IDS'));
+  const wanted = kind === 'new QuizEngine'
+    ? new Set(['math', 'english', 'logic', 'science', 'tamil'])
+    : new Set(['math-round', 'english-round', 'logic-round', 'science-round', 'tamil-round']);
+  return [...block.matchAll(/^\s*(?:'([^']+)'|([a-z0-9-]+)):\s*'([^']+)'/gm)]
+    .filter((m) => wanted.has(m[3]))
+    .map((m) => m[1] || m[2]);
+};
 
 // Settings whose questions carry other kinds of picture or state.
 const QUIZ_EXTRA = ['fractions?type=picture', 'fractions?level=1', 'time?level=1', 'money?level=1', 'measurement?mode=read', 'counting?mode=tenframe',
@@ -24,7 +32,7 @@ const ROUND_EXTRA = ['clock-setter?level=3', 'coin-shop?level=3', 'fraction-pizz
 const href = (spec, extra = '') => {
  const [id, query] = spec.split('?');
  const q = [query, extra].filter(Boolean).join('&');
- return `${base}/games/${id}/index.html${q ? '?' + q : ''}`;
+ return `${base}/#play/${id}${q ? '?' + q : ''}`;
 };
 const wanted = (spec) => !only || spec.includes(only);
 
@@ -254,7 +262,7 @@ const readQuestion = () => {
   assert.ok(await page.locator('#review-card').isVisible());
   assert.equal(await page.locator('#review-count').textContent(), '2 questions ready for another try');
   assert.match(await page.locator('#review-note').textContent(), /2 games/);
-  assert.equal(await page.locator('#review-link').getAttribute('href'), 'games/counting/index.html?max=10&review=1');
+  assert.equal(await page.locator('#review-link').getAttribute('href'), '#play/counting?max=10&review=1');
   await noOverflow('home');
   await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('klg-progress-v1') || 'null'); localStorage.setItem('klg-progress-v1', JSON.stringify(s || { xp: 10, plays: 1, games: { counting: { plays: 1, bestScore: 5, total: 10, bestStars: 1, bestMs: 0, recent: [50], byMode: {} } }, badges: {} })); });
   await page.reload();

@@ -1,4 +1,4 @@
-import * as rawToolsBank from '../../../../games/everyday-tools/questions.js';
+import * as rawToolsBank from '../banks/everyday-tools/questions.js';
 import type { QuizGameDefinition, QuizQuestion } from '../../game/quiz-types';
 import { shuffle, unwrapCjs } from '../math/math-helpers';
 

@@ -62,8 +62,8 @@ async function launchBrowser() {
   assert.match(await page.locator('#offline-status').textContent(), /Saved on this device/);
   await page.keyboard.press('Escape');
 
-  for (const path of ['fractions/index.html?type=picture&level=1', 'time/index.html?level=3', 'clock-setter/index.html?level=2', 'map-explorer/index.html', 'tamil-days-colours/index.html?mode=colours', 'tamil-story-time/index.html', 'memory-match/index.html', 'spelling-bee/index.html', 'spelling-bee/index.html?level=2']) {
-    await page.goto(`${base}/games/${path}`);
+  for (const path of ['fractions?type=picture&level=1', 'time?level=3', 'clock-setter?level=2', 'map-explorer', 'tamil-days-colours?mode=colours', 'tamil-story-time', 'memory-match', 'spelling-bee?focus=list', 'spelling-bee?level=2']) {
+    await page.goto(`${base}/#play/${path}`);
     await page.locator('#start-btn').click();
     await page.waitForTimeout(300);
     // Spelling Bee opens a new word on a study card, and its keys come after.
@@ -73,7 +73,7 @@ async function launchBrowser() {
     console.log('PASS offline:', path);
   }
   // A review round is played from saved data alone.
-  await page.goto(`${base}/games/counting/index.html`);
+  await page.goto(`${base}/#play/counting`);
   await page.evaluate(() => localStorage.setItem('klg-review-v1', JSON.stringify({ epoch: 1, cleared: 0, items: [
     { id: 'counting||x', gameId: 'counting', query: '', snapshot: { prompt: 'How many?', correctAnswer: 3, choices: [3, 4], dedupeKey: 'x' }, step: 0, due: '2000-01-01', misses: 1 },
   ] })));
@@ -87,15 +87,15 @@ async function launchBrowser() {
   await page.locator('#klg-review-home').waitFor();
   console.log('PASS offline: a review round');
   // Recorded Tamil audio and the emoji font come from the saved copy.
-  await page.goto(`${base}/games/tamil-days-colours/index.html`);
+  await page.goto(`${base}/#play/tamil-days-colours`);
   const assets = await page.evaluate(async () => {
     const names = Object.values(window.KLG_TAMIL_AUDIO || {}).slice(0, 3);
     const out = [];
-    for (const n of names) out.push((await fetch('../../assets/audio/tamil/' + n + '.mp3')).status);
+    for (const n of names) out.push((await fetch('assets/audio/tamil/' + n + '.mp3')).status);
     return out;
   });
   assert.ok(assets.length && assets.every((s) => s === 200), 'Tamil recordings play offline: ' + assets);
-  const fonts = await page.evaluate(async () => Promise.all(['NotoColorEmoji.ttf', 'NotoSansTamil.ttf'].map(async (f) => (await fetch('../../assets/fonts/' + f)).status)));
+  const fonts = await page.evaluate(async () => Promise.all(['NotoColorEmoji.ttf', 'NotoSansTamil.ttf'].map(async (f) => (await fetch('assets/fonts/' + f)).status)));
   assert.deepEqual(fonts, [200, 200], 'emoji and Tamil fonts load offline');
   assert.deepEqual(errors, [], errors.join('; '));
   console.log('PASS all games work offline after one visit; no page errors.');

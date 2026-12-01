@@ -7,7 +7,7 @@ const base = process.env.BASE_URL || 'http://localhost:4173';
 
 (async () => {
   fs.mkdirSync('artifacts', { recursive: true });
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}) });
   try {
     const page = await browser.newPage({ viewport: { width: 1366, height: 1100 }, reducedMotion: 'reduce' });
     const errors = [];
@@ -40,7 +40,7 @@ const base = process.env.BASE_URL || 'http://localhost:4173';
     // Complete real shuffled rounds through both typing interfaces.
     for (const mode of ['word', 'letters']) {
       const slug = mode === 'word' ? 'tamil-sentence-words' : 'tamil-missing-letters';
-      await page.goto(`${base}/games/${slug}/index.html`);
+      await page.goto(`${base}/#play/${slug}`);
       await page.locator('.kid-more summary').click();
       await page.locator('#sentence-category').selectOption('animals');
       await page.locator('#start-btn').click();

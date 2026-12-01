@@ -75,7 +75,7 @@ test('questions are grouped by game and settings, and the review flag is not par
  a.days(1);
  const [group] = a.r.summary().groups;
  assert.equal(group.query, 'level=2');
- assert.equal(group.href, 'games/counting/index.html?level=2&review=1');
+ assert.equal(group.href, '#play/counting?level=2&review=1');
  assert.equal(a.r.dueHere().length, 1);
  a.loc.search = '?level=3&review=1';
  assert.equal(a.r.dueHere().length, 0, 'another level has its own questions');
@@ -83,7 +83,7 @@ test('questions are grouped by game and settings, and the review flag is not par
  assert.equal(b.r.isActive(), false);
  miss(b.r);
  b.days(1);
- assert.equal(b.r.summary().groups[0].href, 'games/counting/index.html?review=1');
+ assert.equal(b.r.summary().groups[0].href, '#play/counting?review=1');
 });
 
 test('dueHere honours the limit and gives the oldest miss first', () => {

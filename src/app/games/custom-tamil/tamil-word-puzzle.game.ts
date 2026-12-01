@@ -225,8 +225,14 @@ export const tamilWordPuzzleGame: CustomGameDefinition = {
       streak = 0;
       bestStreak = 0;
       index = 0;
-      const shortWords = allWords.filter((w) => T.letters(w.tamil).length >= 2 && T.letters(w.tamil).length <= 6);
-      roundWords = T.sample(shortWords.length >= ROUND_SIZE ? shortWords : allWords, ROUND_SIZE);
+      const level = Number(ctx.params.get('level') || 1);
+      const minLen = level >= 3 ? 3 : 2;
+      const maxLen = level >= 3 ? 99 : level === 2 ? 5 : 4;
+      const filteredWords = allWords.filter((w) => {
+        const len = T.letters(w.tamil).length;
+        return len >= minLen && len <= maxLen;
+      });
+      roundWords = T.sample(filteredWords.length >= ROUND_SIZE ? filteredWords : allWords, ROUND_SIZE);
       showScreen('puzzle');
       renderWord();
     }

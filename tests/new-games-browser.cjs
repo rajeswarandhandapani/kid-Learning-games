@@ -5,13 +5,13 @@ const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const base = process.env.BASE_URL || 'http://localhost:4173';
-const go = (page, path) => page.goto(`${base}/games/${path}`);
+const go = (page, path) => page.goto(`${base}/#play/${path.replace('/index.html', '')}`);
 /** Matches a tile's whole text, since one Tamil word can sit inside another. */
 const exact = (text) => new RegExp('^' + text.replace(/[.*+?^${}()|[\]\\]/g, (c) => '\\' + c) + '$');
 
-const odd = require('../games/odd-one-out/questions.js').SETS;
-const riddles = require('../games/who-am-i/questions.js').RIDDLES;
-const situations = require('../games/stay-safe/questions.js').SITUATIONS;
+const odd = require('../src/app/games/banks/odd-one-out/questions.js').SETS;
+const riddles = require('../src/app/games/banks/who-am-i/questions.js').RIDDLES;
+const situations = require('../src/app/games/banks/stay-safe/questions.js').SITUATIONS;
 const sentences = require('../assets/js/tamil-sentences-data.js').sentences;
 
 const MOVES = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -145,7 +145,7 @@ function solve({ size, start, goal, rocks }) {
 
   await round('word-detective/index.html', async (i) => {
    const items = await page.locator('.pk-item').evaluateAll((els) => els.map((e) => ({ id: e.dataset.id, bin: e.dataset.bin })));
-   const words = require('../games/word-detective/questions.js').WORDS;
+   const words = require('../src/app/games/banks/word-detective/questions.js').WORDS;
    for (const it of items) assert.ok(words[it.bin].includes(it.id), `${it.id} is a ${it.bin} word`);
    let first = true;
    for (const it of items) {

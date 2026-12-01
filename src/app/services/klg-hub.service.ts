@@ -505,23 +505,17 @@ export class KlgHubService {
 
   gameHref(gameId: string, query?: string): string {
     const q = query ? `?${query}` : '';
-    return isAngularGame(gameId) ? `#play/${gameId}${q}` : `games/${gameId}/index.html${q}`;
+    return `#play/${gameId}${q}`;
   }
 
   openGame(event: Event | null, gameId: string, query?: string): void {
-    if (isAngularGame(gameId)) {
-      event?.preventDefault();
-      this.soundsService.click();
-      const target = `#play/${gameId}${query ? `?${query}` : ''}`;
-      if (typeof location !== 'undefined') {
-        location.hash = target;
-      }
-      this.syncFromHash();
-      return;
+    event?.preventDefault();
+    this.soundsService.click();
+    const target = `#play/${gameId}${query ? `?${query}` : ''}`;
+    if (typeof location !== 'undefined') {
+      location.hash = target;
     }
-    if (event === null && typeof window !== 'undefined') {
-      window.location.href = this.gameHref(gameId, query);
-    }
+    void this.syncFromHash();
   }
 
   setActiveGameQuery(nextQuery: string): void {
