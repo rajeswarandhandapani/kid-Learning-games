@@ -5,7 +5,37 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const bank = (id) => require(`../games/${id}/questions.js`);
+const ts = require('typescript');
+const bank = (id) =>
+  require(id === 'spelling-bee'
+    ? '../src/app/games/custom-bee/questions.js'
+    : `../src/app/games/banks/${id}/questions.js`);
+
+function loadSpellingQuizPick(wordLevels) {
+  const raw = fs.readFileSync('src/app/games/custom-bee/spelling-bee-quiz.game.ts', 'utf8');
+  const js = ts.transpileModule(raw, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const mod = { exports: {} };
+  const fn = new Function('require', 'module', 'exports', js);
+  fn(
+    (id) => {
+      if (id.endsWith('math-helpers')) {
+        return {
+          pick: (arr) => arr[Math.floor(Math.random() * arr.length)],
+          randomInt: (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1)),
+          shuffle: (arr) => [...arr].sort(() => Math.random() - 0.5),
+        };
+      }
+      if (id.endsWith('round-helpers')) return { buildModeGroup: () => ({}) };
+      return {};
+    },
+    mod,
+    mod.exports,
+  );
+  const realWords = new Set(Object.values(wordLevels).flat().map((w) => w.word));
+  return (word) => mod.exports.pickWrongSpellings(word, realWords);
+}
 /** A bank must hold at least three rounds' worth. */
 const enough = (list, roundLength, name) => assert.ok(list.length >= roundLength * 3, `${name}: ${list.length} is under 3 × ${roundLength}`);
 const unique = (list, name) => {
@@ -200,10 +230,9 @@ test('Spelling Bee words and generated wrong spellings', () => {
  for (const list of Object.values(WORD_LEVELS)) enough(list, 15, 'level');
  for (const w of all) assert.ok(w.emoji && w.clue && !w.clue.includes(w.word), w.word + ': a clue must not give the spelling');
  picturesDrawable(all.map((w) => w.emoji), 'spelling');
- const context = { window: { KlgQuestions: { WORD_LEVELS } }, document: { addEventListener() {} }, console, location: { search: '' } };
- vm.runInNewContext(fs.readFileSync('games/spelling-bee/game.js', 'utf8') + ';window.pick=pickWrongSpellings;', context);
+ const pickWrong = loadSpellingQuizPick(WORD_LEVELS);
  for (const w of all) {
-  const wrong = [...context.window.pick(w.word)];
+  const wrong = [...pickWrong(w.word)];
   assert.equal(wrong.length, 3, w.word);
   unique([w.word, ...wrong], w.word);
  }
@@ -280,9 +309,9 @@ test('the harder levels are big enough, and fair', () => {
  enough(easy, 15, 'easy science');
  unique(easy.map((x) => x.q), 'easy science');
 
- const pw = fs.readFileSync('games/picture-words/game.js', 'utf8');
- const words = pw.slice(pw.indexOf('PICTURE_WORDS_2 = ['), pw.indexOf('const WORD_LIST'));
- const rows = [...words.matchAll(/\['([^']+)','([^']+)','([^']+)'\]/g)];
+ const pw = fs.readFileSync('src/app/games/english/picture-words.game.ts', 'utf8');
+ const words = pw.slice(pw.indexOf('PICTURE_WORDS_2'), pw.indexOf('export const pictureWordsGame'));
+ const rows = [...words.matchAll(/\['([^']+)',\s*'([^']+)',\s*'([^']+)'\]/g)];
  enough(rows, 10, 'picture words');
  unique(rows.map((m) => m[2]), 'picture words');
  for (const group of new Set(rows.map((m) => m[3]))) assert.ok(rows.filter((m) => m[3] === group).length >= 4, group);
@@ -324,12 +353,11 @@ test('Map Explorer', () => {
 
 test('Spelling Bee never offers these words as a wrong spelling', () => {
  const { WORD_LEVELS } = bank('spelling-bee');
- const context = { window: { KlgQuestions: { WORD_LEVELS } }, document: { addEventListener() {} }, console, location: { search: '' } };
- vm.runInNewContext(fs.readFileSync('games/spelling-bee/game.js', 'utf8') + ';window.pick=pickWrongSpellings;', context);
+ const pickWrong = loadSpellingQuizPick(WORD_LEVELS);
  const banned = new Set(['cock', 'pin', 'amp', 'rote', 'chip', 'act', 'coop']);
  for (let round = 0; round < 40; round++) {
   for (const word of ['sock', 'pen', 'wrote', 'ship', 'cat', 'cup']) {
-   for (const wrong of context.window.pick(word)) assert.ok(!banned.has(wrong), `${word} offered ${wrong}`);
+   for (const wrong of pickWrong(word)) assert.ok(!banned.has(wrong), `${word} offered ${wrong}`);
   }
  }
 });

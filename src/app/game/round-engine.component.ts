@@ -636,14 +636,12 @@ export class KlgRoundEngineComponent {
   }
 
   protected nextHref(id: string): string {
-    return this.angularGameIds().has(id) ? `#play/${id}` : `games/${id}/index.html`;
+    return `#play/${id}`;
   }
 
   protected reviewNextHref(group: { gameId: string; query: string }): string {
     const q = group.query ? `${group.query}&review=1` : 'review=1';
-    return this.angularGameIds().has(group.gameId)
-      ? `#play/${group.gameId}?${q}`
-      : `games/${group.gameId}/index.html?${q}`;
+    return `#play/${group.gameId}?${q}`;
   }
 
   protected onOpenNextGame(event: Event, id: string): void {

@@ -9,11 +9,18 @@ const base = process.env.BASE_URL || 'http://localhost:4173';
 const only = process.env.ONLY;
 
 const SIZES = [[320, 568], [390, 844], [810, 1080], [1080, 810], [1366, 900]];
-const gamesUsing = (needle) => fs.readdirSync('games')
- .filter((id) => fs.existsSync(`games/${id}/game.js`) && fs.readFileSync(`games/${id}/game.js`, 'utf8').includes(needle));
-const QUIZ = gamesUsing('new QuizEngine');
+const registrySrc = fs.readFileSync('src/app/games/game-registry.ts', 'utf8');
+const chunkBlock = registrySrc.slice(registrySrc.indexOf('const GAME_CHUNK'), registrySrc.indexOf('export const ANGULAR_GAME_IDS'));
+const chunkEntries = [...chunkBlock.matchAll(/^\s*(?:'([^']+)'|([a-z0-9-]+)):\s*'([^']+)'/gm)].map((m) => [m[1] || m[2], m[3]]);
+const gamesUsing = (needle) => {
+  const wanted = needle === 'new QuizEngine'
+    ? new Set(['math', 'english', 'logic', 'science', 'tamil'])
+    : new Set(['math-round', 'english-round', 'logic-round', 'science-round', 'tamil-round']);
+  return chunkEntries.filter(([, c]) => wanted.has(c)).map(([id]) => id);
+};
+const QUIZ = [...gamesUsing('new QuizEngine'), 'spelling-bee'];
 // Spelling Bee opens on its training, and its quiz has its own address. tests/bee-browser.cjs covers the training.
-const quizUrl = (id) => `${base}/games/${id}/index.html${id === 'spelling-bee' ? '?level=1' : ''}`;
+const quizUrl = (id) => `${base}/#play/${id}${id === 'spelling-bee' ? '?level=1' : ''}`;
 const ROUND = gamesUsing('KlgRound.run');
 
 const sections = [];
@@ -63,7 +70,9 @@ section('next and feedback stay on screen after an answer', async ({ newPage, fa
    if (await page.evaluate(() => scrollY) !== 0) fail(`${id} at ${w}x${h}: the next question starts scrolled down`);
   }
   for (const id of ROUND) {
-   await page.goto(`${base}/games/${id}/index.html`);
+   await page.locator('.hero-actions a, #worlds a, .game-tile a').first().isVisible().catch(() => {});
+  // navigate using #play/ paths
+  await page.goto(`${base}/#play/${id}`);
    await page.locator('#start-btn').click();
    await page.waitForFunction(() => window.__ctx);
    await page.evaluate(() => window.__ctx.right('Well done, that is the right answer.'));
@@ -79,13 +88,15 @@ section('next and feedback stay on screen after an answer', async ({ newPage, fa
 });
 
 /** Every game page with a start screen. */
-const STARTS = fs.readdirSync('games').filter((id) => id !== 'tamil-letter-chart' && fs.existsSync(`games/${id}/index.html`));
+const STARTS = chunkEntries.map(([id]) => id).filter((id) => id !== 'tamil-letter-chart');
 
 section('start screens have one clear thing to do', async ({ newPage, fail }) => {
  for (const [w, h] of SIZES) {
   const { page, close } = await newPage(w, h);
   for (const id of STARTS) {
-   await page.goto(`${base}/games/${id}/index.html`);
+   await page.locator('.hero-actions a, #worlds a, .game-tile a').first().isVisible().catch(() => {});
+  // navigate using #play/ paths
+  await page.goto(`${base}/#play/${id}`);
    const play = await page.evaluate(inView, '#start-btn');
    if (!play.ok) fail(`${id} at ${w}x${h}: Play ${play.why}`);
    const r = await page.evaluate(() => ({
@@ -121,7 +132,9 @@ section('every control is big enough for a small finger', async ({ newPage, fail
  for (const [w, h] of [[320, 568], [390, 844], [1080, 810]]) {
   const { page, close } = await newPage(w, h);
   for (const id of STARTS) {
-   await page.goto(`${base}/games/${id}/index.html`);
+   await page.locator('.hero-actions a, #worlds a, .game-tile a').first().isVisible().catch(() => {});
+  // navigate using #play/ paths
+  await page.goto(`${base}/#play/${id}`);
    const details = page.locator('.kid-more summary');
    if (await details.count()) await details.click();
    for (const small of await page.evaluate(tooSmall)) fail(`${id} start at ${w}x${h}: ${small}`);
@@ -151,7 +164,9 @@ section('the question and every answer fit on the screen', async ({ newPage, fai
    if (r.number !== '1' || !Number(r.total)) fail(`${id}: the question counter was lost`);
   }
   for (const id of ROUND) {
-   await page.goto(`${base}/games/${id}/index.html`);
+   await page.locator('.hero-actions a, #worlds a, .game-tile a').first().isVisible().catch(() => {});
+  // navigate using #play/ paths
+  await page.goto(`${base}/#play/${id}`);
    await page.locator('#start-btn').click();
    await page.waitForFunction(() => window.__ctx);
    const bottom = await page.evaluate(() => document.getElementById('stage').getBoundingClientRect().bottom);
@@ -173,7 +188,7 @@ const placesToTap = () => [...document.querySelectorAll('a,button,select,input,s
 section('after a long story, Next and feedback are on screen', async ({ newPage, fail }) => {
  for (const [w, h] of SIZES) {
   const { page, close } = await newPage(w, h);
-  await page.goto(`${base}/games/reading-stories/index.html?level=2`);
+  await page.goto(`${base}/#play/reading-stories?level=2`);
   await page.locator('#start-btn').click();
   for (let i = 0; i < 4; i++) {
    await page.locator('.quiz-choice-btn:not([disabled])').first().click();
@@ -289,7 +304,7 @@ section('every level of every game opens, starts and is marked', async ({ newPag
  const { page, close } = await newPage(390, 844);
  for (const game of cat.GAMES) {
   for (const level of game.levels) {
-   await page.goto(`${base}/games/${game.id}/index.html${level.query ? '?' + level.query : ''}`);
+   await page.goto(`${base}/#play/${game.id}${level.query ? '?' + level.query : ''}`);
    const r = await page.evaluate(() => ({
     bands: [...document.querySelectorAll('.kid-level')].map((a) => Number(a.dataset.band)),
     current: [...document.querySelectorAll('.kid-level[aria-current=true]')].map((a) => Number(a.dataset.band)),
@@ -310,38 +325,38 @@ section('every level of every game opens, starts and is marked', async ({ newPag
 
 section('a chosen level is remembered, and carries over to the next game', async ({ newPage, assert }) => {
  const { page, close } = await newPage(390, 844);
- await page.goto(`${base}/games/counting/index.html`);
+ await page.goto(`${base}/#play/counting`);
  assert.equal(await page.locator('.kid-level[aria-current=true]').getAttribute('data-band'), '1', 'the default is marked');
  await page.locator('.kid-level[data-band="2"]').click();
  await page.waitForURL(/max=20/);
  assert.equal(await page.locator('.kid-level[aria-current=true]').getAttribute('data-band'), '2');
  // Coming back with no settings goes back to that level.
- await page.goto(`${base}/games/counting/index.html`);
+ await page.goto(`${base}/#play/counting`);
  await page.waitForURL(/max=20/);
  // A game not played yet opens at the same age.
- await page.goto(`${base}/games/shapes-colors/index.html`);
+ await page.goto(`${base}/#play/shapes-colors`);
  await page.waitForURL(/mode=shape/);
  assert.equal(await page.locator('.kid-level[aria-current=true]').getAttribute('data-band'), '2');
  // Going back to the game's default level sticks, even though its address has no settings.
- await page.goto(`${base}/games/counting/index.html?max=20`);
+ await page.goto(`${base}/#play/counting?max=20`);
  await page.locator('.kid-level[data-band="1"]').click();
- await page.waitForFunction(() => !location.search);
- await page.goto(`${base}/games/counting/index.html`);
+ await page.waitForFunction(() => !location.hash.includes('?'));
+ await page.goto(`${base}/#play/counting`);
  await page.waitForTimeout(100);
- assert.equal(await page.evaluate(() => location.search), '');
+ assert.equal(await page.evaluate(() => (location.hash.includes('?') ? location.hash.split('?')[1] : '')), '');
  // The closest age is used when a game does not have the one chosen.
- await page.goto(`${base}/games/fractions/index.html?level=4`);
+ await page.goto(`${base}/#play/fractions?level=4`);
  await page.locator('.kid-level[data-band="4"]').click();
- await page.goto(`${base}/games/picture-words/index.html`);
+ await page.goto(`${base}/#play/picture-words`);
  await page.waitForURL(/level=2/);
  // A topic set in the address is kept when the level changes, and a review shows no levels.
- await page.goto(`${base}/games/fractions/index.html?type=compare`);
+ await page.goto(`${base}/#play/fractions?type=compare`);
  assert.match(await page.locator('.kid-level[data-band="2"]').getAttribute('href'), /type=compare&level=1/);
  assert.ok(await page.locator('.kid-more[open]').count(), 'a topic still opens the settings');
  await close();
  // Blocked storage: the levels still work for the visit.
  const blocked = await newPage(390, 844, { init: () => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } }); } });
- await blocked.page.goto(`${base}/games/counting/index.html`);
+ await blocked.page.goto(`${base}/#play/counting`);
  await blocked.page.locator('.kid-level[data-band="2"]').click();
  await blocked.page.waitForURL(/max=20/);
  await blocked.close();
@@ -349,25 +364,25 @@ section('a chosen level is remembered, and carries over to the next game', async
 
 section('the new levels use the harder questions', async ({ newPage, assert }) => {
  const { page, close } = await newPage(390, 844);
- const q = (name) => require(`../games/${name}/questions.js`);
+ const q = (name) => require(`../src/app/games/banks/${name}/questions.js`);
  const prompt = () => page.locator('#question-text').textContent();
- await page.goto(`${base}/games/feelings-faces/index.html?level=2`);
+ await page.goto(`${base}/#play/feelings-faces?level=2`);
  await page.locator('#start-btn').click();
  const story = (await prompt()).trim();
  assert.ok(q('feelings-faces').MOMENTS_2.some((m) => m[0] === story), story);
- await page.goto(`${base}/games/reading-stories/index.html?level=2`);
+ await page.goto(`${base}/#play/reading-stories?level=2`);
  await page.locator('#start-btn').click();
  const long = (await prompt());
  assert.ok(q('reading-stories').STORIES_2.some((s) => long.includes(s[1])), long);
- await page.goto(`${base}/games/everyday-tools/index.html?level=2`);
+ await page.goto(`${base}/#play/everyday-tools?level=2`);
  await page.locator('#start-btn').click();
  const tool = (await prompt()).trim();
  assert.ok(q('everyday-tools').QUESTIONS_2.some((x) => x[0] === tool), tool);
- await page.goto(`${base}/games/memory-match/index.html?pairs=15`);
+ await page.goto(`${base}/#play/memory-match?pairs=15`);
  assert.equal(await page.locator('#memory-size').inputValue(), '15');
  await page.locator('#start-btn').click();
  assert.equal(await page.locator('.memory-card').count(), 30);
- await page.goto(`${base}/games/baby-animals/index.html?level=1`);
+ await page.goto(`${base}/#play/baby-animals?level=1`);
  await page.locator('#start-btn').click();
  assert.equal(await page.locator('#total-questions').textContent(), '8');
  await close();
@@ -428,7 +443,7 @@ section('it can all be done from a keyboard', async ({ newPage, assert }) => {
  };
  await tabTo('#play-next');
  await page.keyboard.press('Enter');
- await page.waitForURL(/games\//);
+ await page.waitForURL(/#play\//);
  await tabTo('#start-btn');
  await page.keyboard.press('Enter');
  await page.locator('.quiz-choice-btn').first().waitFor();
@@ -479,7 +494,9 @@ section('text can be read against its background', async ({ newPage, fail }) => 
  await page.reload();
  await check('all', ['.kid-title h1', '.filter-status', '.subject-tabs button[aria-pressed=false]', '.level-select']);
  for (const id of ['counting', 'opposites', 'tamil-words', 'solar-system', 'patterns']) {
-  await page.goto(`${base}/games/${id}/index.html`);
+  await page.locator('.hero-actions a, #worlds a, .game-tile a').first().isVisible().catch(() => {});
+  // navigate using #play/ paths
+  await page.goto(`${base}/#play/${id}`);
   await check(id, ['#start-btn', '.kid-level:not([aria-current=true])', '.kid-level[aria-current=true]', '.navbar-brand', '.kid-game-name', '#start-screen h1', '.kid-more summary', '#start-screen .quiz-intro-listen']);
   await page.locator('#start-btn').click();
   await page.locator('.quiz-choice-btn').first().waitFor();
@@ -490,7 +507,7 @@ section('text can be read against its background', async ({ newPage, fail }) => 
 
 section('the end of a round offers the next game', async ({ newPage, assert }) => {
  const { page, close } = await newPage(390, 844);
- await page.goto(`${base}/games/counting/index.html?max=5`);
+ await page.goto(`${base}/#play/counting?max=5`);
  await page.locator('#start-btn').click();
  const total = Number(await page.locator('#total-questions').textContent());
  for (let i = 0; i < total; i++) {
@@ -511,7 +528,7 @@ section('the end of a round offers the next game', async ({ newPage, assert }) =
  await next.click();
  await page.waitForURL(new RegExp(want.id));
  // A hand-built game too.
- await page.goto(`${base}/games/sort-it/index.html`);
+ await page.goto(`${base}/#play/sort-it`);
  await page.locator('#start-btn').click();
  for (let i = 0; i < 5; i++) {
   await page.waitForFunction((n) => window.__ctx && window.__ctx.index === n, i);
@@ -525,7 +542,7 @@ section('the end of a round offers the next game', async ({ newPage, assert }) =
  await page.evaluate(() => localStorage.setItem('klg-review-v1', JSON.stringify({ epoch: 1, cleared: 0, items: [
   { id: 'counting||x', gameId: 'counting', query: '', snapshot: { prompt: 'How many?', correctAnswer: 3, choices: [3, 4], dedupeKey: 'x' }, step: 0, due: '2000-01-01', misses: 1 },
  ] })));
- await page.goto(`${base}/games/counting/index.html?review=1`);
+ await page.goto(`${base}/#play/counting?review=1`);
  await page.locator('#start-btn').click();
  await page.locator('.quiz-choice-btn[data-answer="3"]').click();
  await page.locator('.quiz-next').click();

@@ -22,7 +22,7 @@ const section = (name, fn) => sections.push([name, fn]);
   page.on('request', (r) => { if (!r.url().startsWith(base) && !r.url().startsWith('data:')) external.push(r.url()); });
   const noOverflow = async (id) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${id}: horizontal overflow`);
   const plays = () => page.evaluate(() => KlgProgress.summary().plays);
-  const go = (path) => page.goto(`${base}/games/${path}`);
+  const go = (path) => page.goto(`${base}/#play/${path.replace('/index.html', '')}`);
 
   /** Quiz-engine game: answer `rounds` questions; check(info) sees the picture before each answer. */
   async function playQuiz(path, check, rounds = 10) {
@@ -259,7 +259,7 @@ const section = (name, fn) => sections.push([name, fn]);
   });
 
   section('map-explorer: the region tapped is the continent or ocean asked for', async ({ page, assert, startRound, finishRound, noOverflow }) => {
-    const HOME = Object.fromEntries(require('../games/map-explorer/questions.js').HOMES.map(([, name, home]) => [name, home]));
+    const HOME = Object.fromEntries(require('../src/app/games/banks/map-explorer/questions.js').HOMES.map(([, name, home]) => [name, home]));
     const NAMES = { 'North America': 'north-america', 'South America': 'south-america', Europe: 'europe', Africa: 'africa', Asia: 'asia', Oceania: 'oceania', Antarctica: 'antarctica', 'Pacific Ocean': 'pacific', 'Atlantic Ocean': 'atlantic', 'Indian Ocean': 'indian', 'Arctic Ocean': 'arctic', 'Southern Ocean': 'southern' };
     for (const level of [1, 2, 3]) {
       await startRound(`map-explorer/index.html?level=${level}`);

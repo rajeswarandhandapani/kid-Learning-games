@@ -66,7 +66,7 @@ import { KlgHubService } from '../services/klg-hub.service';
             <b>Ready for next:</b>
             @if (hub.reportData().readyNext.length) {
               @for (g of hub.reportData().readyNext; track g.id; let last = $last) {
-                <a [href]="'games/' + g.id + '/index.html'">{{ g.icon }} {{ g.name }}</a>@if (!last) {, }
+                <a [href]="'#play/' + g.id" (click)="hub.closeParent(); hub.openGame($event, g.id)">{{ g.icon }} {{ g.name }}</a>@if (!last) {, }
               }
             } @else {
               keep earning stars on the current games

@@ -1,4 +1,4 @@
-import * as rawCapitalsBank from '../../../../games/world-capitals/questions.js';
+import * as rawCapitalsBank from '../banks/world-capitals/questions.js';
 import type { QuizGameDefinition, QuizQuestion } from '../../game/quiz-types';
 import { pick, shuffle, unwrapCjs } from '../math/math-helpers';
 

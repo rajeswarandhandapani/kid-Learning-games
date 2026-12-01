@@ -69,18 +69,21 @@ const fakeAudio = () => {
   console.log('PASS home: all games, Tamil tab, learning path');
 
   // --- Tamil Alphabets listen mode now works with no Tamil voice ------------
-  await page.goto(`${base}/games/tamil-alphabets/index.html?mode=listen&type=vowels`);
+  await page.goto(`${base}/#play/tamil-alphabets?mode=listen&type=vowels`);
   await page.locator('#start-btn').click();
   await page.locator('.quiz-choice-btn').first().waitFor();
   assert.equal(await page.locator('#question-text').textContent(), '🔊', 'listen prompt, not text fallback');
+  await page.waitForFunction(() => window.__heard.length > 0);
   const said = await lastHeard();
   assert.ok(said && /^[஀-௿]+$/.test(said), 'a vowel recording played');
   await page.locator('.quiz-choice-btn', { hasText: said }).first().click();
+  await page.locator('.quiz-next').waitFor({ state: 'visible' });
   assert.match(await page.locator('#quiz-feedback').textContent(), /Yes!/);
   console.log('PASS tamil-alphabets listen mode uses recordings:', said);
 
   // --- Letter chart -----------------------------------------------------------
-  await page.goto(`${base}/games/tamil-letter-chart/index.html`);
+  await page.goto(`${base}/#play/tamil-letter-chart`);
+  await page.locator('#chart-grid .tg-letter').first().waitFor();
   assert.equal(await page.locator('#chart-grid .tg-letter').count(), 12);
   await clearHeard();
   await page.locator('#chart-grid .tg-letter', { hasText: 'ஆ' }).click();
@@ -101,7 +104,7 @@ const fakeAudio = () => {
   console.log('PASS tamil-letter-chart: tabs, 216-letter grid, blend fallback');
 
   // --- Letter bubbles: pop the bubble matching the recording --------------
-  await page.goto(`${base}/games/tamil-letter-pop/index.html`);
+  await page.goto(`${base}/#play/tamil-letter-pop`);
   let before = await plays();
   await page.locator('#start-btn').click();
   for (let i = 0; i < 10; i++) {
@@ -116,7 +119,7 @@ const fakeAudio = () => {
   console.log('PASS tamil-letter-pop: full round 10/10, progress saved');
 
   // --- Tracing: no ink, scribble, then a real trace over the letter ---------
-  await page.goto(`${base}/games/tamil-tracing/index.html`);
+  await page.goto(`${base}/#play/tamil-tracing`);
   await page.locator('#start-btn').click();
   await page.waitForTimeout(500);
   await page.locator('#trace-check').click();
@@ -147,7 +150,7 @@ const fakeAudio = () => {
   console.log(`PASS tamil-tracing: empty, scribble rejected, careful trace accepted (${dots.length} dabs)`);
 
   // --- Word puzzle: build words from tiles ----------------------------------
-  await page.goto(`${base}/games/tamil-word-puzzle/index.html`);
+  await page.goto(`${base}/#play/tamil-word-puzzle`);
   before = await plays();
   await page.locator('#start-btn').click();
   for (let i = 0; i < 8; i++) {
@@ -167,7 +170,7 @@ const fakeAudio = () => {
   console.log('PASS tamil-word-puzzle: 8 words built, help not scored');
 
   // --- Tamil memory: match pictures to words ---------------------------------
-  await page.goto(`${base}/games/tamil-memory/index.html`);
+  await page.goto(`${base}/#play/tamil-memory`);
   await page.locator('#start-btn').click();
   const faces = [];
   for (let i = 0; i < 12; i += 2) {
@@ -194,7 +197,7 @@ const fakeAudio = () => {
   };
   for (const [id, opts] of Object.entries(quizzes)) {
     const [game, query] = id.split('?');
-    await page.goto(`${base}/games/${game}/index.html${query ? '?' + query : ''}`);
+    await page.goto(`${base}/#play/${game}${query ? '?' + query : ''}`);
     // Log what each game asks to be said, alongside what is actually heard.
     await page.evaluate(() => {
       window.__asked = [];
@@ -227,6 +230,7 @@ const fakeAudio = () => {
     if (audible) assert.ok((await heard()).length > 0, `${id}: ${asked.join(' ')} should be heard`);
     await noOverflow(id);
     await page.locator('.quiz-next').click();
+    await page.waitForFunction(() => document.getElementById('question-number')?.textContent?.trim() === '2');
     assert.equal(await page.locator('#question-number').textContent(), '2', id);
     console.log('PASS', id);
   }

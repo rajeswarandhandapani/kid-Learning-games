@@ -1,4 +1,4 @@
-import * as rawSolarBank from '../../../../games/solar-system/questions.js';
+import * as rawSolarBank from '../banks/solar-system/questions.js';
 import type { QuizGameDefinition, QuizQuestion } from '../../game/quiz-types';
 import { pick, randomInt, shuffle, unwrapCjs } from '../math/math-helpers';
 

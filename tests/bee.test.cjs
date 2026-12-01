@@ -3,8 +3,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { WORDS, BEE_LIST, BEE_SHEET, POS, PATTERNS, ORIGIN_TIPS, POS_TIPS, TIERS } = require('../games/spelling-bee/bee-words.js');
-const Core = require('../games/spelling-bee/bee-core.js');
+const { WORDS, BEE_LIST, BEE_SHEET, POS, PATTERNS, ORIGIN_TIPS, POS_TIPS, TIERS } = require('../src/app/games/custom-bee/bee-words.js');
+const Core = require('../src/app/games/custom-bee/bee-core.js');
 
 const TODAY = 20000;
 const seeded = (seed = 1) => () => {

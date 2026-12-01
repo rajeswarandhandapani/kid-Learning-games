@@ -249,8 +249,14 @@ export const tamilTracingGame: CustomGameDefinition = {
       ctx.sounds.click();
       score = 0;
       index = 0;
-      const band = Number(ctx.params.get('level') || ctx.game.level || 1);
-      const bank = band >= 3 ? T.CONSONANTS.map((c) => c.tamil) : T.VOWELS.map((v) => v.tamil);
+      const set = ctx.params.get('set');
+      const recorded = T.UYIRMEI.filter((u) => A?.has(u.tamil)).map((u) => u.tamil);
+      const bank =
+        set === 'consonants'
+          ? T.CONSONANTS.map((c) => c.tamil)
+          : set === 'uyirmei'
+            ? (recorded.length >= ROUND_SIZE ? recorded : T.UYIRMEI.slice(0, 36).map((u) => u.tamil))
+            : T.VOWELS.map((v) => v.tamil);
       letters = T.sample(bank, ROUND_SIZE);
       showScreen('trace');
       showLetter();

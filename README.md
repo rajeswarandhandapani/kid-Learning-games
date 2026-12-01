@@ -1,6 +1,6 @@
 # Little Learners · Kid Learning Games
 
-84 browser-based learning activities for children. The Home Hub shell is built with **Angular v22 (standalone, zoneless, Signals)**, **Tailwind CSS v4**, **DaisyUI v5**, **`@angular/service-worker`**, and **`angular-pwa-kit`**, while keeping all 84 games (`games/*/`), shared JS engines, offline assets/audio, and existing `klg-*` `localStorage` user data (`klg-progress-v1`, `klg-favorites`, `klg-review-v1`, `klg-path`, `klg-muted`, `klg-bee-v1`) backward-compatible.
+84 browser-based learning activities for children built as a **pure Angular v22 (standalone, zoneless, Signals)** single-page app with **Tailwind CSS v4**, **DaisyUI v5**, **`@angular/service-worker`**, and **`angular-pwa-kit`**, while keeping shared offline assets/audio and existing `klg-*` `localStorage` user data (`klg-progress-v1`, `klg-favorites`, `klg-review-v1`, `klg-path`, `klg-muted`, `klg-bee-v1`) backward-compatible.
 
 Runs as a static Progressive Web App (PWA) with zero account or backend required, deployed automatically via GitHub Actions to `https://rajeswarandhandapani.com/kid-Learning-games/`. The pre-Angular vanilla snapshot is preserved at tag `v1-vanilla`.
 
@@ -33,8 +33,8 @@ npm run sync:index        # keeps src/index.html title count and <noscript> list
 ## Architecture & deployment
 
 - **Hub shell (`src/`):** Angular v22 zoneless Hub (`app.ts`, `klg-hub.service.ts`, `parent-dialog.component.ts`) + vendored `src/app/kit/` components (`angular-pwa-kit`).
-- **Angular game runtime (Phase 2A–2F):** Core Signal services (`KlgCatalogueService`, `KlgSoundsService`, `KlgProgressService`), `GameTopBarComponent` / `GameLevelRowComponent`, `QuizEngineComponent`, `KlgRoundEngineComponent`, and `CustomGameHostComponent` power native SPA routes (`#play/<id>`) for all **84 games** across Math (28), English (13), Logic (9), Science & world (13), and Tamil (21) via 14 lazy-loaded chunks (`src/app/games/{math,math-round,english,english-round,logic,logic-round,science,science-round,tamil,tamil-round,custom-math,custom-logic,custom-tamil,custom-bee}/`), leaving only Phase 3 legacy cleanup while preserving all `klg-*` / `klg-*-best-ms:*` `localStorage` data.
-- **Offline service worker (`ngsw-config.json`):** Prefetches the Angular Hub, `assets/**`, and `games/**` with `cacheQueryOptions.ignoreSearch: true` for parameterized game URLs while excluding `!/**/games/**` from SPA navigation rewrites.
+- **Angular game runtime (Phase 2A–3):** Core Signal services (`KlgCatalogueService`, `KlgSoundsService`, `KlgProgressService`), `GameTopBarComponent` / `GameLevelRowComponent`, `QuizEngineComponent`, `KlgRoundEngineComponent`, and `CustomGameHostComponent` power native SPA routes (`#play/<id>`) for all **84 games** across Math (28), English (13), Logic (9), Science & world (13), and Tamil (21) via 14 lazy-loaded chunks (`src/app/games/{math,math-round,english,english-round,logic,logic-round,science,science-round,tamil,tamil-round,custom-math,custom-logic,custom-tamil,custom-bee}/`), with question/puzzle banks stored under `src/app/games/banks/`, all legacy `games/*/` pages and runtime shims removed, and full backward compatibility for existing `klg-*` / `klg-*-best-ms:*` `localStorage` data.
+- **Offline service worker (`ngsw-config.json`):** Prefetches the Angular app and `assets/**` with `cacheQueryOptions.ignoreSearch: true` for parameterized game URLs offline.
 - **Deployment (Path A):** `.github/workflows/deploy.yml` builds on push to `main` (`npm ci` → `npm test` → `ng build --configuration production --base-href /kid-Learning-games/`) and deploys `dist/kid-Learning-games/browser` via `actions/deploy-pages`.
 
 ## Learning experience

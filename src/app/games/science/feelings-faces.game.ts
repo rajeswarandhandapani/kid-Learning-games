@@ -1,4 +1,4 @@
-import * as rawFeelingsBank from '../../../../games/feelings-faces/questions.js';
+import * as rawFeelingsBank from '../banks/feelings-faces/questions.js';
 import type { QuizGameDefinition, QuizQuestion } from '../../game/quiz-types';
 import { shuffle, unwrapCjs } from '../math/math-helpers';
 

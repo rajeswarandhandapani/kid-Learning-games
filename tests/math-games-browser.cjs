@@ -32,7 +32,7 @@ const base = process.env.BASE_URL || 'http://localhost:4173';
   }
 
   async function playQuiz(path, check, rounds = 10) {
-    await page.goto(`${base}/games/${path}`);
+    await page.goto(`${base}/#play/${path.replace('/index.html', '')}`);
     await page.locator('#start-btn').click();
     for (let i = 0; i < rounds; i++) {
       await page.locator('.quiz-choice-btn').first().waitFor();
@@ -115,7 +115,7 @@ const base = process.env.BASE_URL || 'http://localhost:4173';
   console.log('PASS fact-families');
 
   // --- Share It Fairly: deal fairly, catch unfair, answer, finish ----------
-  await page.goto(`${base}/games/share-fairly/index.html?level=3`);
+  await page.goto(`${base}/#play/share-fairly?level=3`);
   let before = await plays();
   await page.locator('#start-btn').click();
   for (let s = 0; s < 6; s++) {
@@ -144,7 +144,7 @@ const base = process.env.BASE_URL || 'http://localhost:4173';
   console.log('PASS share-fairly: unfair caught, 6 stories shared and answered, progress saved');
 
   // --- Array Garden: build exact arrays and find every factor pair --------
-  await page.goto(`${base}/games/array-garden/index.html?level=3`);
+  await page.goto(`${base}/#play/array-garden?level=3`);
   await page.locator('#start-btn').click();
   const plant = async (r, c) => page.locator(`.ag-cell[data-r="${r}"][data-c="${c}"]`).click();
   for (let t = 0; t < 6; t++) {
@@ -177,7 +177,7 @@ const base = process.env.BASE_URL || 'http://localhost:4173';
   console.log('PASS array-garden: arrays built, turn-around caught, every factor pair found');
 
   // --- Multiples Hunt ---------------------------------------------------------
-  await page.goto(`${base}/games/multiples-hunt/index.html`);
+  await page.goto(`${base}/#play/multiples-hunt`);
   await page.locator('#start-btn').click();
   for (let h = 0; h < 3; h++) {
     const n = Number((await page.locator('#hunt-task').textContent()).match(/multiple of (\d+)/)[1]);

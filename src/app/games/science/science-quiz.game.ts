@@ -1,4 +1,4 @@
-import * as rawScienceBank from '../../../../games/science-quiz/questions.js';
+import * as rawScienceBank from '../banks/science-quiz/questions.js';
 import type { QuizGameDefinition, QuizQuestion } from '../../game/quiz-types';
 import { pick, shuffle, unwrapCjs } from '../math/math-helpers';
 

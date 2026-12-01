@@ -4,8 +4,12 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 async function waitCount(loc,n){
- for(let i=0;i<40;i++){if(await loc.count()===n)return;await new Promise(r=>setTimeout(r,25));}
+ for(let i=0;i<80;i++){if(await loc.count()===n)return;await new Promise(r=>setTimeout(r,25));}
  assert.equal(await loc.count(),n);
+}
+async function waitText(loc,want,label){
+ for(let i=0;i<80;i++){if(((await loc.textContent())||'').trim()===want)return;await new Promise(r=>setTimeout(r,25));}
+ assert.equal(((await loc.textContent())||'').trim(),want,label);
 }
 async function launchBrowser(){
  const opts={headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})};
@@ -32,23 +36,21 @@ async function launchBrowser(){
  await page.locator('[data-subject="favorites"]').click();await waitCount(page.locator('.game-tile:visible'),1);
  await page.reload();await page.getByRole('button',{name:'Favorite Counting',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Favorite Counting',exact:true}).getAttribute('aria-pressed'),'true');
  await page.locator('#level-filter').selectOption('4');await waitCount(page.locator('.game-tile:visible'),LEVEL4);
- await page.locator('#parent-open').click();await page.locator('#parent-dialog').waitFor();assert.ok(await page.locator('#parent-dialog').isVisible());await page.keyboard.press('Escape');
- await page.locator('#level-filter').selectOption('all');
+ await page.locator('#parent-open').click();await page.locator('#parent-dialog').waitFor();assert.ok(await page.locator('#parent-dialog').isVisible());await page.keyboard.press('Escape');await page.locator('#parent-dialog').waitFor({state:'hidden'});
+ await page.locator('#level-filter').selectOption('all');await waitCount(page.locator('.game-tile:visible'),GAME_COUNT);
  await page.locator('#game-search').fill('Picture Words');await waitCount(page.locator('.game-tile:visible'),CAT.GAMES.filter(g=>(g.name+' '+g.blurb).toLowerCase().includes('picture words')).length);
  await page.locator('#game-search').fill('');
  await page.setViewportSize({width:390,height:844});await page.goto(`${base}/index.html#home`);await page.reload();await page.locator('#worlds').waitFor();await page.screenshot({path:'artifacts/home-mobile.png'});
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
- const games=fs.readdirSync('games').filter(id=>fs.existsSync(path.join('games',id,'index.html')));
- for(const id of games){
-  // Hand-built activities are played through in tests/tamil-games-browser.cjs and tests/math-games-browser.cjs.
-  if(['tamil-letter-chart','tamil-letter-pop','tamil-tracing','tamil-word-puzzle','tamil-memory','share-fairly','array-garden','multiples-hunt'].includes(id))continue;
-  // New hand-built picture games (marked in their <head>) are played in tests/picture-games-browser.cjs.
-  if(fs.readFileSync(path.join('games',id,'index.html'),'utf8').includes('name="klg-handbuilt"'))continue;
-  // Spelling Bee opens on its training (tests/bee-browser.cjs); its quiz has its own address.
-  await page.goto(`${base}/games/${id}/index.html${id==='spelling-bee'?'?level=1':''}`);await page.locator('#start-btn').click();
-  if(id==='memory-match')continue;
+ const registrySrc=fs.readFileSync('src/app/games/game-registry.ts','utf8');
+ const chunkBlock=registrySrc.slice(registrySrc.indexOf('const GAME_CHUNK'),registrySrc.indexOf('export const ANGULAR_GAME_IDS'));
+ const chunkOf=Object.fromEntries([...chunkBlock.matchAll(/^\s*(?:'([^']+)'|([a-z0-9-]+)):\s*'([^']+)'/gm)].map(m=>[m[1]||m[2],m[3]]));
+ for(const g of CAT.GAMES){
+  const id=g.id;const chunk=chunkOf[id]||'';
+  if(chunk.endsWith('-round')||['memory-match','share-fairly','array-garden','multiples-hunt','tamil-letter-chart','tamil-letter-pop','tamil-tracing','tamil-word-puzzle','tamil-memory'].includes(id))continue;
+  await page.goto(`${base}/#play/${id}${id==='spelling-bee'?'?level=1':''}`);await page.locator('#start-btn').click();
   if(id==='tamil-sentence-words'||id==='tamil-missing-letters'){
-    assert.ok(await page.locator('#tamil-answer').isVisible());
+    await page.locator('#tamil-answer').waitFor({state:'visible'});
     await page.locator('#typing-exit').click();
     continue;
   }
@@ -63,32 +65,33 @@ async function launchBrowser(){
   await page.locator('.quiz-choice-btn').first().click();await page.locator('.quiz-next').waitFor({state:'visible'});
   if(['picture-words','feelings-faces','everyday-tools'].includes(id)) assert.equal(await page.locator('.quiz-choice-listen').first().isDisabled(),false,id);
   assert.ok((await page.locator('#quiz-feedback').textContent()).length>5,id);
-  await page.locator('.quiz-next').click();assert.equal(await page.locator('#question-number').textContent(),'2',id);
-  await page.locator('#quiz-exit').click();assert.ok(await page.locator('#start-screen').isVisible(),id);
+  await page.locator('.quiz-next').click();await waitText(page.locator('#question-number'),'2',id);
+  await page.locator('#quiz-exit').click();await page.locator('#start-screen').waitFor({state:'visible'});
   console.log('PASS start, answer, feedback, next, exit:',id);
  }
  // Complete an actual practice round with clicks, then verify rewards survive reload.
- await page.goto(`${base}/games/counting/index.html?max=5`);await page.locator('#start-btn').click();
+ await page.goto(`${base}/#play/counting?max=5`);await page.locator('#start-btn').click();
  await page.screenshot({path:'artifacts/counting-mobile.png'});
  const total=Number(await page.locator('#total-questions').textContent());
- for(let i=0;i<total;i++){await page.locator('.quiz-choice-btn').first().click();await page.locator('.quiz-next').click();}
- assert.ok(await page.locator('#results-screen').isVisible());
+ for(let i=0;i<total;i++){await page.locator('.quiz-choice-btn:not([disabled])').first().click();await page.locator('.quiz-next').click();}
+ await page.locator('#results-screen').waitFor({state:'visible'});
  assert.equal(await page.evaluate(()=>KlgProgress.summary().plays),1);
- await page.locator('#play-again-btn').click();assert.equal(await page.locator('#question-number').textContent(),'1');
+ await page.locator('#play-again-btn').click();await waitText(page.locator('#question-number'),'1','play-again');
  await page.reload();assert.equal(await page.evaluate(()=>KlgProgress.summary().plays),1);
  // Timed mode expires; practice does not. Use the browser clock rather than waiting.
  await page.clock.install();await page.evaluate(()=>{document.querySelector('.kid-more').open=true;});await page.locator('[data-play-mode="challenge"]').click();assert.equal(await page.locator('#play-mode').inputValue(),'challenge');await page.locator('#start-btn').click();
- await page.clock.fastForward(25000);assert.match(await page.locator('#quiz-feedback').textContent(),/answer is/);
- await page.clock.fastForward(4000);assert.equal(await page.locator('#question-number').textContent(),'2');
- await page.locator('#quiz-exit').click();await page.clock.fastForward(30000);assert.ok(await page.locator('#start-screen').isVisible());
+ await page.clock.fastForward(25000);await page.waitForFunction(()=>/answer is/.test(document.getElementById('quiz-feedback')?.textContent||''));
+ await page.clock.fastForward(4000);await waitText(page.locator('#question-number'),'2','challenge-timeout');
+ await page.locator('#quiz-exit').click();await page.clock.fastForward(30000);await page.locator('#start-screen').waitFor({state:'visible'});
  await page.locator('[data-play-mode="practice"]').click();await page.locator('#start-btn').click();await page.clock.fastForward(60000);assert.equal(await page.locator('#question-number').textContent(),'1');
  await page.clock.resume();
- await page.goto(`${base}/games/reading-stories/index.html`);await page.setViewportSize({width:1440,height:1100});await page.locator('#start-btn').click();await page.screenshot({path:'artifacts/story-desktop.png'});
- assert.ok(await page.locator('#quiz-screen .quiz-listen').isVisible());
+ await page.goto(`${base}/#play/reading-stories`);await page.setViewportSize({width:1440,height:1100});await page.locator('#start-btn').click();await page.locator('.quiz-choice-btn').first().waitFor();await page.screenshot({path:'artifacts/story-desktop.png'});
+ await page.locator('#quiz-screen .quiz-listen').waitFor({state:'visible'});
  assert.ok(await page.locator('.quiz-choice-listen').count()>0);
- await page.goto(`${base}/games/shapes-colors/index.html?mode=color`);
+ await page.goto(`${base}/#play/shapes-colors?mode=color`);
  await page.locator('#start-btn').click();
- assert.ok(await page.locator('#quiz-screen .quiz-listen').isVisible());
+ await page.locator('.quiz-choice-btn').first().waitFor();
+ await page.locator('#quiz-screen .quiz-listen').waitFor({state:'visible'});
  assert.ok(await page.locator('.quiz-choice-btn').first().getAttribute('aria-label'));
  assert.ok(await page.locator('.quiz-choice-btn').first().textContent());
  const speechPage=await browser.newPage();
@@ -97,11 +100,11 @@ async function launchBrowser(){
    window.SpeechSynthesisUtterance=class {constructor(text){this.text=text;}};
    Object.defineProperty(window,'speechSynthesis',{value:{cancel(){},speak(utterance){window.__spoken.push(utterance.text);}}});
  });
- await speechPage.goto(`${base}/games/picture-words/index.html`);
+ await speechPage.goto(`${base}/#play/picture-words`);
  await speechPage.locator('.quiz-intro-listen').click();
  assert.match((await speechPage.evaluate(()=>window.__spoken.at(-1))),/Picture Words/);
  await speechPage.locator('#start-btn').click();
- assert.match((await speechPage.evaluate(()=>window.__spoken.at(-1))),/Find the/);
+ await speechPage.waitForFunction(()=>/Find the/.test(window.__spoken.at(-1)||''));
  const spokenBefore=await speechPage.evaluate(()=>window.__spoken.length);
  await speechPage.locator('#quiz-screen .quiz-listen').click();
  assert.equal(await speechPage.evaluate(()=>window.__spoken.length),spokenBefore+1);
@@ -109,7 +112,7 @@ async function launchBrowser(){
  assert.ok((await speechPage.evaluate(()=>window.__spoken.at(-1))).length>2);
  await speechPage.close();
  // Discover the deck through visible card flips, then match known pairs.
- await page.goto(`${base}/games/memory-match/index.html`);await page.locator('#start-btn').click();
+ await page.goto(`${base}/#play/memory-match`);await page.locator('#start-btn').click();
  const deck=[];
  for(let i=0;i<12;i+=2){await page.locator('.memory-card').nth(i).click();await page.locator('.memory-card').nth(i+1).click();deck[i]=await page.locator('.memory-card').nth(i).textContent();deck[i+1]=await page.locator('.memory-card').nth(i+1).textContent();await page.waitForTimeout(1500);}
  for(const symbol of new Set(deck)){const indices=deck.map((s,i)=>s===symbol?i:-1).filter(i=>i>=0);if(await page.locator('.memory-card').nth(indices[0]).isDisabled())continue;for(const i of indices)await page.locator('.memory-card').nth(i).click();}

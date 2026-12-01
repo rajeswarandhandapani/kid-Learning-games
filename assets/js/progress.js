@@ -458,7 +458,7 @@
   }
 
   function reviewHref(group) {
-    return "games/" + group.gameId + "/index.html?" + (group.query ? group.query + "&" : "") + "review=1";
+    return "#play/" + group.gameId + "?" + (group.query ? group.query + "&" : "") + "review=1";
   }
 
   /** Games with questions ready today, in the order the questions were missed. */

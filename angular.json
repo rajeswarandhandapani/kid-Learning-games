@@ -34,11 +34,6 @@
               },
               {
                 "glob": "**/*",
-                "input": "games",
-                "output": "games"
-              },
-              {
-                "glob": "**/*",
                 "input": "assets",
                 "output": "assets"
               }

@@ -5,12 +5,12 @@
 //   ONLY=mock npm run test:bee       sections whose name contains "mock"
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
-const { WORDS, PATTERNS } = require('../games/spelling-bee/bee-words.js');
-const Core = require('../games/spelling-bee/bee-core.js');
+const { WORDS, PATTERNS } = require('../src/app/games/custom-bee/bee-words.js');
+const Core = require('../src/app/games/custom-bee/bee-core.js');
 
 const base = process.env.BASE_URL || 'http://localhost:4173';
 const only = process.env.ONLY;
-const URL_BEE = `${base}/games/spelling-bee/index.html`;
+const URL_BEE = `${base}/#play/spelling-bee`;
 const KEY = 'klg-bee-v1';
 const byWord = new Map(WORDS.map((w) => [w.word, w]));
 

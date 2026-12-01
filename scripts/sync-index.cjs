@@ -13,7 +13,7 @@ function synced(html) {
  const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
  const blocks = Object.keys(cat.LEVELS).map(level => {
   const items = cat.GAMES.filter(g => String(g.level) === level)
-   .map(g => `            <li><a href="games/${g.id}/index.html">${esc(g.icon)} ${esc(g.name)}</a> — ${esc(g.blurb)}</li>`).join('\n');
+   .map(g => `            <li><a href="#play/${g.id}">${esc(g.icon)} ${esc(g.name)}</a> — ${esc(g.blurb)}</li>`).join('\n');
   return `        <h3>${esc(cat.LEVELS[level].name)} · ${esc(cat.LEVELS[level].ages)}</h3>\n        <ul>\n${items}\n        </ul>`;
  }).join('\n');
  // Keep the file's own line endings: Git on Windows checks it out with CRLF.

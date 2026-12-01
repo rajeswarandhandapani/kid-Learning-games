@@ -1,4 +1,4 @@
-import * as rawStoriesBank from '../../../../games/reading-stories/questions.js';
+import * as rawStoriesBank from '../banks/reading-stories/questions.js';
 import type { QuizGameDefinition, QuizQuestion } from '../../game/quiz-types';
 import { pick, shuffle, unwrapCjs } from '../math/math-helpers';
 

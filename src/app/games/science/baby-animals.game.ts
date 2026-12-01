@@ -1,4 +1,4 @@
-import * as rawAnimalsBank from '../../../../games/baby-animals/questions.js';
+import * as rawAnimalsBank from '../banks/baby-animals/questions.js';
 import type { QuizGameDefinition, QuizQuestion } from '../../game/quiz-types';
 import { pick, randomInt, shuffle, unwrapCjs } from '../math/math-helpers';
 

@@ -339,8 +339,10 @@ function makeTypingGame(mode: 'word' | 'letters'): CustomGameDefinition {
       function startRound(): void {
         ctx.sounds.click();
         const cat = categorySelect.value;
+        const level = ctx.params.get('level');
         const filtered = cat === 'all' ? data.sentences : data.sentences.filter((s) => s.category === cat);
-        const pool = filtered.length >= ROUND_SIZE ? filtered : data.sentences;
+        const byLevel = level === '1' ? filtered.filter((s) => data.letters(s.word).length <= 3) : filtered;
+        const pool = byLevel.length >= ROUND_SIZE ? byLevel : filtered.length >= ROUND_SIZE ? filtered : data.sentences;
         queue = shuffle(pool).slice(0, ROUND_SIZE);
         index = 0;
         firstTryScore = 0;
