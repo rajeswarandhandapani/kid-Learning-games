@@ -384,8 +384,8 @@ export class KlgHubService {
     };
   });
 
-  init(): void {
-    if (this.initialized) return;
+  init(): Promise<void> {
+    if (this.initialized) return Promise.resolve();
     this.initialized = true;
 
     // Remove auto-injected body button from sounds.js; the header renders #klg-mute-btn directly.
@@ -393,9 +393,11 @@ export class KlgHubService {
     if (orphanMute) orphanMute.remove();
 
     this.refreshState();
-    this.syncFromHash();
+    const initialLoad = this.syncFromHash();
 
-    window.addEventListener('hashchange', () => this.syncFromHash());
+    window.addEventListener('hashchange', () => {
+      void this.syncFromHash();
+    });
     window.addEventListener('beforeinstallprompt', (e: Event) => {
       e.preventDefault();
       this.installPromptEvent.set(e as unknown as { prompt: () => Promise<void> });
@@ -405,6 +407,7 @@ export class KlgHubService {
       this.justInstalled.set(true);
       this.refreshInstallHelp();
     });
+    return initialLoad;
   }
 
   refreshState(): void {
@@ -413,7 +416,7 @@ export class KlgHubService {
     this.soundsService.sync();
   }
 
-  syncFromHash(): void {
+  syncFromHash(): Promise<void> {
     const rawHash = (typeof location !== 'undefined' ? location.hash : '').replace(/^#\/?/, '');
     const qIdx = rawHash.indexOf('?');
     const hashPath = qIdx >= 0 ? rawHash.slice(0, qIdx) : rawHash;
@@ -465,10 +468,11 @@ export class KlgHubService {
     this.activeGameId.set(nextGameId);
     this.activeGameQuery.set(nextGameId ? hashQuery : '');
 
+    let pendingLoad: Promise<void> = Promise.resolve();
     if (nextView === 'play' && nextGameId) {
       if (prevGameId !== nextGameId || !this.activeDefinition()) {
         this.activeDefinition.set(null);
-        this.loadGameDefinition(nextGameId);
+        pendingLoad = this.loadGameDefinition(nextGameId);
       }
     } else {
       this.loadSeq += 1;
@@ -496,6 +500,7 @@ export class KlgHubService {
       }
     }
     this.firstRoute = false;
+    return pendingLoad;
   }
 
   gameHref(gameId: string, query?: string): string {
@@ -529,13 +534,17 @@ export class KlgHubService {
     this.syncFromHash();
   }
 
-  private loadGameDefinition(id: string): void {
+  private loadGameDefinition(id: string): Promise<void> {
     const seq = ++this.loadSeq;
-    void loadAngularGame(id).then((def) => {
-      if (seq === this.loadSeq && this.activeGameId() === id) {
-        this.activeDefinition.set(def);
-      }
-    });
+    return loadAngularGame(id)
+      .then((def) => {
+        if (seq === this.loadSeq && this.activeGameId() === id) {
+          this.activeDefinition.set(def);
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to load game chunk:', id, err);
+      });
   }
 
   go(event: Event | null, hashTarget: string): void {
